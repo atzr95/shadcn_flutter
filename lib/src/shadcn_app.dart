@@ -403,15 +403,20 @@ class _ShadcnAppState extends State<ShadcnApp> {
   // Material and Cupertino themes derived from the active shadcn color scheme,
   // so keyboards, selection handles and toolbars follow dark mode. Cached by
   // scheme value because ColorScheme.fromSeed is expensive.
-  ColorScheme? _derivedFrom;
+  (ColorScheme, String?)? _derivedFrom;
   late m.ThemeData _derivedMaterialTheme;
   late c.CupertinoThemeData _derivedCupertinoTheme;
 
   void _deriveThemes(ThemeData theme) {
     final scheme = theme.colorScheme;
-    if (scheme == _derivedFrom) return;
-    _derivedFrom = scheme;
-    _derivedMaterialTheme = m.ThemeData.from(
+    // Material widgets inside shadcn ones (the AlertDialog's Dialog, SnackBar)
+    // reset text to the Material theme, so it carries the app's sans font;
+    // without it they fall back to Roboto / SF.
+    final fontFamily = theme.typography.sans.fontFamily;
+    final key = (scheme, fontFamily);
+    if (key == _derivedFrom) return;
+    _derivedFrom = key;
+    final base = m.ThemeData.from(
       colorScheme: m.ColorScheme.fromSeed(
         seedColor: scheme.primary,
         brightness: scheme.brightness,
@@ -421,6 +426,14 @@ class _ShadcnAppState extends State<ShadcnApp> {
         error: scheme.destructive,
       ),
     );
+    _derivedMaterialTheme = fontFamily == null
+        ? base
+        : base.copyWith(
+            textTheme: base.textTheme.apply(fontFamily: fontFamily),
+            primaryTextTheme: base.primaryTextTheme.apply(
+              fontFamily: fontFamily,
+            ),
+          );
     _derivedCupertinoTheme = c.CupertinoThemeData(
       brightness: scheme.brightness,
       primaryColor: scheme.primary,

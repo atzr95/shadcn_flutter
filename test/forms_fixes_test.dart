@@ -224,4 +224,19 @@ void main() {
         .validate(context, 2, FormValidationMode.submitted);
     expect((equal as InvalidResult).message, 'Invalid value');
   });
+
+  // A form that opens with the cursor already in a field used to assert
+  // "setState() or markNeedsBuild() called during build": the inner field's
+  // initState notified the states controller the outer builder listens to.
+  testWidgets('TextField mounts with an already focused node', (tester) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    await tester.pumpWidget(_app(Focus(focusNode: node, child: const SizedBox())));
+    node.requestFocus();
+    await tester.pump();
+    expect(node.hasFocus, isTrue);
+
+    await tester.pumpWidget(_app(TextField(focusNode: node)));
+    expect(tester.takeException(), isNull);
+  });
 }

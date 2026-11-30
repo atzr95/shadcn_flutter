@@ -56,6 +56,10 @@ class _AlertDialogState extends State<AlertDialog> {
 
   Widget _buildBody(BuildContext context, double scaling) {
     final hasActions = widget.actions != null && widget.actions!.isNotEmpty;
+    // Touch keeps different actions 24px apart so a thumb does not hit the
+    // wrong one; a mouse is precise, so related buttons sit 8px apart.
+    final actionGap =
+        (isMobile(Theme.of(context).platform) ? 24 : 8) * scaling;
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -92,8 +96,8 @@ class _AlertDialogState extends State<AlertDialog> {
           // fit wrap into an end-aligned column (narrow phones).
           if (hasActions)
             OverflowBar(
-              spacing: 8 * scaling,
-              overflowSpacing: 8 * scaling,
+              spacing: actionGap,
+              overflowSpacing: actionGap,
               overflowAlignment: OverflowBarAlignment.end,
               children: widget.actions!,
             ),
@@ -114,8 +118,8 @@ class _AlertDialogState extends State<AlertDialog> {
             ),
             child: OverflowBar(
               alignment: MainAxisAlignment.end,
-              spacing: 8 * scaling,
-              overflowSpacing: 8 * scaling,
+              spacing: actionGap,
+              overflowSpacing: actionGap,
               overflowAlignment: OverflowBarAlignment.end,
               children: widget.actions!,
             ),

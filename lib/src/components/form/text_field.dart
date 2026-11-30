@@ -133,6 +133,12 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
     }
     _focusNode.addListener(_onFocusChanged);
     _controller.addListener(_onValueChanged);
+    // Seed the states the inner field sets in its own initState. Unseeded, a
+    // node that is already focused makes that update notify the
+    // ListenableBuilder above it while it builds (setState-during-build).
+    _statesController
+      ..update(WidgetState.focused, _focusNode.hasFocus)
+      ..update(WidgetState.disabled, !widget.enabled);
   }
 
   @override

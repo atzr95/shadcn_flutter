@@ -47,4 +47,25 @@ void main() {
     expect(m.Theme.of(ctx).brightness, Brightness.light);
     expect(c.CupertinoTheme.of(ctx).brightness, Brightness.light);
   });
+
+  // The AlertDialog's material Dialog resets text to the Material theme, so
+  // dialogs showed Roboto / SF instead of the app font.
+  testWidgets('the material theme uses the typography sans font',
+      (tester) async {
+    late BuildContext ctx;
+    await tester.pumpWidget(ShadcnApp(
+      theme: ThemeData(
+        colorScheme: ColorSchemes.lightZinc(),
+        radius: 0.5,
+        typography: const Typography.geist(
+          sans: TextStyle(fontFamily: 'AppSans'),
+        ),
+      ),
+      home: Builder(builder: (context) {
+        ctx = context;
+        return const SizedBox();
+      }),
+    ));
+    expect(m.Theme.of(ctx).textTheme.bodyMedium?.fontFamily, 'AppSans');
+  });
 }
