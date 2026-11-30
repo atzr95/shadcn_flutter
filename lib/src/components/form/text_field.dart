@@ -267,6 +267,9 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
             Flexible(
               child: Stack(
                 fit: StackFit.passthrough,
+                // The placeholder's line can be taller than the dense field
+                // box; clipping cut its descenders ('Add tag' read 'Add taq').
+                clipBehavior: Clip.none,
                 children: [
                   material.TextField(
                     key: _key,
@@ -345,6 +348,9 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
                                   style: defaultTextStyle.merge(theme.typography.normal).merge(theme.typography.small).copyWith(
                                         color: theme.colorScheme.mutedForeground,
                                       ),
+                                  // The default clip cut descenders when the
+                                  // line is taller than this box ('Add taq').
+                                  overflow: TextOverflow.visible,
                                   child: widget.placeholder!,
                                 ),
                               ),
