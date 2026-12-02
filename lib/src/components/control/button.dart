@@ -1263,14 +1263,16 @@ extension ButtonStyleExtension on AbstractButtonStyle {
     }
     if (this is _CopyWithButtonStyle) {
       var copy = this as _CopyWithButtonStyle;
+      // Stack on the earlier copy's changes: a ButtonGroup rounding the
+      // corners must not drop a fill the caller set.
       return _CopyWithButtonStyle(
         copy._delegate,
-        decoration ?? copy._decoration,
-        mouseCursor ?? copy._mouseCursor,
-        padding ?? copy._padding,
-        textStyle ?? copy._textStyle,
-        iconTheme ?? copy._iconTheme,
-        margin ?? copy._margin,
+        _chain(copy._decoration, decoration),
+        _chain(copy._mouseCursor, mouseCursor),
+        _chain(copy._padding, padding),
+        _chain(copy._textStyle, textStyle),
+        _chain(copy._iconTheme, iconTheme),
+        _chain(copy._margin, margin),
       );
     }
     return _CopyWithButtonStyle(
@@ -1287,6 +1289,17 @@ extension ButtonStyleExtension on AbstractButtonStyle {
 
 typedef ButtonStatePropertyDelegate<T> = T Function(
     BuildContext context, Set<WidgetState> states, T value);
+
+/// Runs [first], then [then] on its result; either may be null.
+ButtonStatePropertyDelegate<T>? _chain<T>(
+  ButtonStatePropertyDelegate<T>? first,
+  ButtonStatePropertyDelegate<T>? then,
+) {
+  if (first == null) return then;
+  if (then == null) return first;
+  return (context, states, value) =>
+      then(context, states, first(context, states, value));
+}
 
 class _CopyWithButtonStyle implements AbstractButtonStyle {
   final ButtonStatePropertyDelegate<Decoration>? _decoration;
