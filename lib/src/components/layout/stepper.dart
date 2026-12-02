@@ -105,7 +105,9 @@ class _StepVariantCircle extends StepVariant {
                           color: properties.hasFailure &&
                                   properties.state.value.currentStep <= i
                               ? theme.colorScheme.destructive
-                              : properties.state.value.currentStep >= i
+                              // The line after step i fills once step i + 1
+                              // is reached, not while i is still current.
+                              : properties.state.value.currentStep > i
                                   ? theme.colorScheme.primary
                                   : theme.colorScheme.border,
                         );
@@ -324,9 +326,12 @@ class _StepVariantCircleAlternative extends StepVariant {
                                                         .currentStep <=
                                                     i - 1
                                             ? theme.colorScheme.destructive
+                                            // Filled once step i is reached:
+                                            // `>= i - 1` filled it one step
+                                            // ahead of the current step.
                                             : properties.state.value
                                                         .currentStep >=
-                                                    i - 1
+                                                    i
                                                 ? theme.colorScheme.primary
                                                 : theme.colorScheme.border,
                                       );
@@ -348,8 +353,10 @@ class _StepVariantCircleAlternative extends StepVariant {
                                                         .currentStep <=
                                                     i
                                             ? theme.colorScheme.destructive
+                                            // The half towards step i + 1
+                                            // fills once that step is reached.
                                             : properties.state.value
-                                                        .currentStep >=
+                                                        .currentStep >
                                                     i
                                                 ? theme.colorScheme.primary
                                                 : theme.colorScheme.border,
