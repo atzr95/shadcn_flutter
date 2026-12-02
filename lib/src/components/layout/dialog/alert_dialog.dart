@@ -17,6 +17,11 @@ class AlertDialog extends StatefulWidget {
   final bool isFullscreen;
   final bool dismissKeyboardOnTapOutside;
 
+  /// Where the card sits in the route. Centred by default; a form whose
+  /// content grows or shrinks passes [Alignment.topCenter] so its top edge
+  /// stays put (a centred card re-centres on every height change).
+  final AlignmentGeometry alignment;
+
   const AlertDialog({
     super.key,
     this.leading,
@@ -29,6 +34,7 @@ class AlertDialog extends StatefulWidget {
     this.barrierColor,
     this.padding,
     this.dismissKeyboardOnTapOutside = true,
+    this.alignment = Alignment.center,
   }) : isFullscreen = false;
 
   const AlertDialog.fullscreen({
@@ -43,7 +49,8 @@ class AlertDialog extends StatefulWidget {
     this.barrierColor,
     this.padding,
     this.dismissKeyboardOnTapOutside = true,
-  }) : isFullscreen = true;
+  })  : isFullscreen = true,
+        alignment = Alignment.center;
 
   @override
   _AlertDialogState createState() => _AlertDialogState();
@@ -151,6 +158,7 @@ class _AlertDialogState extends State<AlertDialog> {
         widget.isFullscreen ? MediaQuery.viewInsetsOf(context).bottom : 0.0;
 
     Widget dialog = material.Dialog(
+      alignment: widget.alignment,
       backgroundColor: Colors.transparent,
       insetPadding: widget.isFullscreen
           ? EdgeInsets.zero
