@@ -239,4 +239,18 @@ void main() {
     await tester.pumpWidget(_app(TextField(focusNode: node)));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('an enabled off Switch track uses mutedForeground', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(Switch(value: false, onChanged: (_) {})));
+    final track = tester.widget<AnimatedContainer>(
+      find.byType(AnimatedContainer),
+    );
+    final context = tester.element(find.byType(Switch));
+    expect(
+      (track.decoration as BoxDecoration).color,
+      Theme.of(context).colorScheme.mutedForeground,
+    );
+  });
 }

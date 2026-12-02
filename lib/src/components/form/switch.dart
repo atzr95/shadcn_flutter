@@ -104,11 +104,14 @@ class _SwitchState extends State<Switch> with FormValueSupplier {
                 padding: EdgeInsets.all(2 * scaling),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(theme.radiusXl),
+                  // Off track uses mutedForeground, not border: a pale
+                  // border-coloured track fails the 3:1 contrast a control
+                  // needs and reads as disabled.
                   color: widget.onChanged == null
                       ? theme.colorScheme.muted
                       : widget.value
                           ? theme.colorScheme.primary
-                          : theme.colorScheme.border,
+                          : theme.colorScheme.mutedForeground,
                 ),
                 child: Stack(
                   children: [
