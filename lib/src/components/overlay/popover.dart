@@ -6,6 +6,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+/// Moves a global [position] into the space of the overlay at
+/// [overlayContext]. They differ when the overlay does not start at the
+/// window's top left, e.g. an app padded below a macOS title bar.
+Offset? _globalToOverlay(BuildContext overlayContext, Offset? position) {
+  final box = overlayContext.findRenderObject();
+  if (position == null || box is! RenderBox || !box.hasSize) return position;
+  return box.globalToLocal(position);
+}
+
 class PopoverOverlayHandler extends OverlayHandler {
   const PopoverOverlayHandler();
   @override
@@ -65,6 +74,9 @@ class PopoverOverlayHandler extends OverlayHandler {
             anchorSize.height / 2 * resolvedAnchorAlignment.y,
       );
     }
+    // Callers pass, and the anchor gives, a global position; the popover is
+    // laid out in the overlay's space.
+    position = _globalToOverlay(overlay.context, position);
     final OverlayPopoverEntry<T> popoverEntry = OverlayPopoverEntry();
     final completer = popoverEntry.completer;
     final animationCompleter = popoverEntry.animationCompleter;
@@ -546,10 +558,12 @@ class PopoverAnchorState extends State<PopoverAnchor>
       );
       Size size = globalRect.size;
       var anchorAlignment = _anchorAlignment.optionallyResolve(context);
+      final overlay = Overlay.maybeOf(context);
       Offset newPos = Offset(
         globalRect.left + size.width / 2 + size.width / 2 * anchorAlignment.x,
         globalRect.top + size.height / 2 + size.height / 2 * anchorAlignment.y,
       );
+      if (overlay != null) newPos = _globalToOverlay(overlay.context, newPos)!;
       if (_position != newPos || _anchorSize != size) {
         _anchorSize = size;
         _position = newPos;
