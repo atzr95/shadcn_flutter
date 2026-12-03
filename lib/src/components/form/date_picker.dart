@@ -13,6 +13,10 @@ class DatePicker extends StatelessWidget {
   final CalendarViewType? initialViewType;
   final DateStateBuilder? stateBuilder;
 
+  /// How the field shows the picked date. Null: the localizations' long date
+  /// ('December 3, 2026'). An app with a date format setting passes its own.
+  final String Function(DateTime date)? formatDate;
+
   const DatePicker({
     super.key,
     required this.value,
@@ -26,6 +30,7 @@ class DatePicker extends StatelessWidget {
     this.dialogTitle,
     this.initialViewType,
     this.stateBuilder,
+    this.formatDate,
   });
 
   @override
@@ -41,7 +46,8 @@ class DatePicker extends StatelessWidget {
       placeholder: placeholder ?? Text(localizations.placeholderDatePicker),
       trailing: const Icon(Icons.calendar_today),
       builder: (context, value) {
-        return Text(localizations.formatDateTime(value, showTime: false));
+        return Text(formatDate?.call(value) ??
+            localizations.formatDateTime(value, showTime: false));
       },
       mode: mode,
       editorBuilder: (context, handler) {
@@ -108,6 +114,9 @@ class DateRangePicker extends StatelessWidget {
   final Widget? dialogTitle;
   final DateStateBuilder? stateBuilder;
 
+  /// How the field shows each end of the range (see [DatePicker.formatDate]).
+  final String Function(DateTime date)? formatDate;
+
   const DateRangePicker({
     super.key,
     required this.value,
@@ -121,6 +130,7 @@ class DateRangePicker extends StatelessWidget {
     this.dialogTitle,
     this.initialViewType,
     this.stateBuilder,
+    this.formatDate,
   });
 
   @override
@@ -137,8 +147,10 @@ class DateRangePicker extends StatelessWidget {
       placeholder: placeholder ?? Text(localizations.placeholderDatePicker),
       trailing: const Icon(Icons.calendar_month),
       builder: (context, value) {
-        return Text(
-            '${localizations.formatDateTime(value.start, showTime: false)} - ${localizations.formatDateTime(value.end, showTime: false)}');
+        String day(DateTime d) =>
+            formatDate?.call(d) ??
+            localizations.formatDateTime(d, showTime: false);
+        return Text('${day(value.start)} - ${day(value.end)}');
       },
       editorBuilder: (context, handler) {
         DateTimeRange? value = handler.value;
