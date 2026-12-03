@@ -14,6 +14,29 @@ enum DateState {
 
 typedef DateStateBuilder = DateState Function(DateTime date);
 
+/// A theme for [Calendar], [MonthCalendar], [YearCalendar] and
+/// [DatePickerDialog]. Set it with `ComponentTheme<CalendarTheme>`.
+class CalendarTheme {
+  /// Side of a day cell (and of the dialog's arrow buttons). Month and year
+  /// cells are 7/4 of it wide, so all three grids keep the same width.
+  /// Null: 32 × scaling. Larger values give touch layouts a bigger target.
+  final double? cellSize;
+
+  const CalendarTheme({this.cellSize});
+
+  @override
+  bool operator ==(Object other) =>
+      other is CalendarTheme && other.cellSize == cellSize;
+
+  @override
+  int get hashCode => cellSize.hashCode;
+}
+
+// Day cell side: the CalendarTheme value, else 32 × scaling.
+double _cellSize(BuildContext context) =>
+    ComponentTheme.maybeOf<CalendarTheme>(context)?.cellSize ??
+    Theme.of(context).scaling * 32;
+
 // State of a month/year cell: enabled if the first or last day of the period
 // is, so a min/max date in the middle of it does not lock the whole period.
 DateState _periodState(
@@ -86,6 +109,10 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
     ShadcnLocalizations localizations = ShadcnLocalizations.of(context);
     final theme = Theme.of(context);
     final viewMode = widget.viewMode ?? widget.selectionMode;
+    final cell = _cellSize(context);
+    // Arrows grow to the cell size only when a CalendarTheme sets one.
+    final arrowMin =
+        ComponentTheme.maybeOf<CalendarTheme>(context)?.cellSize ?? 0;
     if (widget.selectionMode == CalendarSelectionMode.range) {
       return IntrinsicWidth(
         child: Column(
@@ -118,7 +145,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                           });
                         },
                         child: const Icon(Icons.arrow_back).iconXSmall(),
-                      ),
+                      ).constrained(minWidth: arrowMin, minHeight: arrowMin),
                       SizedBox(
                         width: theme.scaling * 16,
                       ),
@@ -155,7 +182,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                       if (_viewType == CalendarViewType.date &&
                           viewMode == CalendarSelectionMode.range)
                         SizedBox(
-                          width: theme.scaling * 32,
+                          width: cell,
                         ),
                       SizedBox(
                         width: theme.scaling * 16,
@@ -180,7 +207,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                             });
                           },
                           child: const Icon(Icons.arrow_forward).iconXSmall(),
-                        ),
+                        ).constrained(minWidth: arrowMin, minHeight: arrowMin),
                     ],
                   ),
                 ),
@@ -191,7 +218,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         SizedBox(
-                          width: theme.scaling * (32 + 16),
+                          width: cell + theme.scaling * 16,
                         ),
                         Expanded(
                           child: GhostButton(
@@ -242,7 +269,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                             });
                           },
                           child: const Icon(Icons.arrow_forward).iconXSmall(),
-                        ),
+                        ).constrained(minWidth: arrowMin, minHeight: arrowMin),
                       ],
                     ),
                   ),
@@ -324,7 +351,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                   });
                 },
                 child: const Icon(Icons.arrow_back).iconXSmall(),
-              ),
+              ).constrained(minWidth: arrowMin, minHeight: arrowMin),
               SizedBox(
                 width: theme.scaling * 16,
               ),
@@ -375,7 +402,7 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
                   });
                 },
                 child: const Icon(Icons.arrow_forward).iconXSmall(),
-              ),
+              ).constrained(minWidth: arrowMin, minHeight: arrowMin),
             ],
           ),
           Gap(theme.scaling * 16),
@@ -860,7 +887,7 @@ class Calendar extends StatelessWidget {
       int weekday = ((i - 1) % 7) + 1;
       weekDays.add(
         Container(
-          width: theme.scaling * 32,
+          width: _cellSize(context),
           height: theme.scaling * 32,
           alignment: Alignment.center,
           child: Text(localizations.getAbbreviatedWeekday(weekday))
@@ -1105,7 +1132,7 @@ class MonthCalendar extends StatelessWidget {
           onTap: () {
             onChanged(value.copyWith(month: i));
           },
-          width: theme.scaling * 56,
+          width: _cellSize(context) * 7 / 4,
           state:
               _periodState(stateBuilder, date, DateTime(value.year, i + 1, 0)),
           child: Text(localizations.getAbbreviatedMonth(i)),
@@ -1188,7 +1215,7 @@ class YearCalendar extends StatelessWidget {
           onTap: () {
             onChanged(i);
           },
-          width: theme.scaling * 56,
+          width: _cellSize(context) * 7 / 4,
           state: _periodState(stateBuilder, date, DateTime(i, 12, 31)),
           child: Text('$i'),
         ),
@@ -1247,6 +1274,8 @@ class CalendarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final width = this.width ?? _cellSize(context);
+    final height = this.height ?? _cellSize(context);
     var type = this.type;
     if ((indexAtRow == 0 || indexAtRow == rowCount - 1) &&
         (type == CalendarItemType.startRangeSelected ||
@@ -1258,8 +1287,8 @@ class CalendarItem extends StatelessWidget {
     switch (type) {
       case CalendarItemType.none:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: GhostButton(
             density: ButtonDensity.compact,
             alignment: Alignment.center,
@@ -1270,8 +1299,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.today:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: SecondaryButton(
             density: ButtonDensity.compact,
             alignment: Alignment.center,
@@ -1282,8 +1311,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.selected:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: PrimaryButton(
             density: ButtonDensity.compact,
             alignment: Alignment.center,
@@ -1294,8 +1323,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.inRange:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Button(
             alignment: Alignment.center,
             onPressed: onTap,
@@ -1325,8 +1354,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.startRange:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Button(
             alignment: Alignment.center,
             onPressed: onTap,
@@ -1349,8 +1378,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.endRange:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Button(
             alignment: Alignment.center,
             onPressed: onTap,
@@ -1373,14 +1402,14 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.startRangeSelected:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Stack(
             fit: StackFit.passthrough,
             children: [
               Container(
-                width: width ?? theme.scaling * 32,
-                height: height ?? theme.scaling * 32,
+                width: width,
+                height: height,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.secondary,
                   borderRadius: BorderRadius.only(
@@ -1401,14 +1430,14 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.endRangeSelected:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Stack(
             fit: StackFit.passthrough,
             children: [
               Container(
-                width: width ?? theme.scaling * 32,
-                height: height ?? theme.scaling * 32,
+                width: width,
+                height: height,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.secondary,
                   borderRadius: BorderRadius.only(
@@ -1429,8 +1458,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.startRangeSelectedShort:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Button(
             alignment: Alignment.center,
             onPressed: onTap,
@@ -1453,8 +1482,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.endRangeSelectedShort:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Button(
             alignment: Alignment.center,
             onPressed: onTap,
@@ -1477,8 +1506,8 @@ class CalendarItem extends StatelessWidget {
         );
       case CalendarItemType.inRangeSelectedShort:
         return SizedBox(
-          width: width ?? theme.scaling * 32,
-          height: height ?? theme.scaling * 32,
+          width: width,
+          height: height,
           child: Button(
             alignment: Alignment.center,
             enabled: state == DateState.enabled,

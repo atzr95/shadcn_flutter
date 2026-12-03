@@ -84,6 +84,27 @@ void main() {
         greaterThanOrEqualTo(label.getMaxIntrinsicHeight(double.infinity)));
   });
 
+  testWidgets('CalendarTheme.cellSize sizes the day cells', (tester) async {
+    Future<Size> dayCell(CalendarTheme theme) async {
+      await tester.pumpWidget(_app(ComponentTheme(
+        data: theme,
+        child: Calendar(
+          view: CalendarView(2024, 5),
+          selectionMode: CalendarSelectionMode.single,
+        ),
+      )));
+      return tester.getSize(find
+          .ancestor(of: _text('10'), matching: find.byType(CalendarItem))
+          .first);
+    }
+
+    final unset = await dayCell(const CalendarTheme());
+    final scaling = Theme.of(tester.element(find.byType(Calendar))).scaling;
+    expect(unset, Size.square(32 * scaling));
+    expect(
+        await dayCell(const CalendarTheme(cellSize: 44)), const Size(44, 44));
+  });
+
   testWidgets('DatePicker opens on the selected date\'s month', (tester) async {
     final year = DateTime.now().year - 2;
     await tester.pumpWidget(_app(DatePicker(
