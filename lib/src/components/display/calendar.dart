@@ -1288,6 +1288,11 @@ class CalendarItem extends StatelessWidget {
     final theme = Theme.of(context);
     final width = this.width ?? _cellSize(context);
     final height = this.height ?? _cellSize(context);
+    // A disabled day is half as strong as a day of another month (both use
+    // the muted colour), so "cannot pick" never looks like "can pick".
+    final child = state == DateState.disabled
+        ? Opacity(opacity: 0.45, child: this.child)
+        : this.child;
     var type = this.type;
     if ((indexAtRow == 0 || indexAtRow == rowCount - 1) &&
         (type == CalendarItemType.startRangeSelected ||

@@ -18,7 +18,9 @@ class TooltipContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scaling = theme.scaling;
-    var backgroundColor = theme.colorScheme.primary;
+    // Neutral (the inverse of the page), not primary: in a theme with a
+    // coloured primary, a tooltip in the button colour read as a button.
+    var backgroundColor = theme.colorScheme.foreground;
     // var surfaceOpacity = this.surfaceOpacity ?? theme.surfaceOpacity;
     // var surfaceBlur = this.surfaceBlur ?? theme.surfaceBlur;
     // Do not use the default value of theme.surfaceOpacity and theme.surfaceBlur
@@ -38,7 +40,10 @@ class TooltipContainer extends StatelessWidget {
         color: backgroundColor,
         borderRadius: BorderRadius.circular(theme.radiusSm),
       ),
-      child: child.xSmall().primaryForeground(),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: theme.colorScheme.background),
+        child: child.xSmall(),
+      ),
     );
     if (surfaceBlur != null && surfaceBlur > 0) {
       animatedContainer = SurfaceBlur(

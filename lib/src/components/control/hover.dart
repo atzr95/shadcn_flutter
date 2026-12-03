@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// A widget that tracks the hover state of the mouse cursor
@@ -177,25 +178,33 @@ class _HoverState extends State<Hover> with SingleTickerProviderStateMixin {
         onExit: (_) {
           _onExit(true);
         },
-        child: GestureDetector(
-          // for mobile platforms, hover is triggered by a long press
-          onLongPressDown: enableLongPress
-              ? (details) {
-                  _onEnter();
-                }
-              : null,
-          onLongPressCancel: enableLongPress
-              ? () {
-                  _onExit(true);
-                }
-              : null,
-          // keep it shown for a moment after the finger lifts
-          onLongPressUp: enableLongPress
-              ? () {
-                  _onExit(false);
-                }
-              : null,
-          child: widget.child,
+        // A mouse press on the target ends the hover: the click has acted, so
+        // a tooltip must not stay over what the click opened. It shows again
+        // only after the cursor leaves and comes back.
+        child: Listener(
+          onPointerDown: (event) {
+            if (event.kind == PointerDeviceKind.mouse) _onExit(true);
+          },
+          child: GestureDetector(
+            // for mobile platforms, hover is triggered by a long press
+            onLongPressDown: enableLongPress
+                ? (details) {
+                    _onEnter();
+                  }
+                : null,
+            onLongPressCancel: enableLongPress
+                ? () {
+                    _onExit(true);
+                  }
+                : null,
+            // keep it shown for a moment after the finger lifts
+            onLongPressUp: enableLongPress
+                ? () {
+                    _onExit(false);
+                  }
+                : null,
+            child: widget.child,
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// Moves a global [position] into the space of the overlay at
@@ -115,90 +116,102 @@ class PopoverOverlayHandler extends OverlayHandler {
     overlayEntry = OverlayEntry(
       builder: (innerContext) {
         return RepaintBoundary(
-          child: FocusScope(
-            autofocus: dismissBackdropFocus,
-            child: AnimatedBuilder(
-                animation: isClosed,
-                builder: (innerContext, child) {
-                  return AnimatedValueBuilder.animation(
-                      value: isClosed.value ? 0.0 : 1.0,
-                      initialValue: 0.0,
-                      curve: isClosed.value
-                          ? const Interval(0, 2 / 3)
-                          : Curves.linear,
-                      duration: isClosed.value
-                          ? (dismissDuration ?? kDefaultDuration)
-                          : (showDuration ?? const Duration(milliseconds: 100)),
-                      onEnd: (value) {
-                        if (value == 0.0 && isClosed.value) {
-                          popoverEntry.remove();
-                          popoverEntry.dispose();
-                          if (!animationCompleter.isCompleted) {
-                            animationCompleter.complete();
-                          }
-                        }
-                      },
-                      builder: (innerContext, animation) {
-                        var popoverAnchor = PopoverAnchor(
-                          animation: animation,
-                          onTapOutside: () {
-                            if (isClosed.value) return;
-                            if (!modal) {
-                              isClosed.value = true;
-                              completer.complete();
-                            }
-                          },
-                          key: key,
-                          anchorContext: context,
-                          position: position!,
-                          alignment: resolvedAlignment,
-                          themes: themes,
-                          builder: builder,
-                          anchorSize: anchorSize,
-                          // anchorAlignment: anchorAlignment ?? alignment * -1,
-                          anchorAlignment: resolvedAnchorAlignment,
-                          widthConstraint: widthConstraint,
-                          heightConstraint: heightConstraint,
-                          regionGroupId: regionGroupId,
-                          offset: offset,
-                          transitionAlignment: transitionAlignment,
-                          margin: margin,
-                          follow: follow,
-                          consumeOutsideTaps: consumeOutsideTaps,
-                          onTickFollow: onTickFollow,
-                          allowInvertHorizontal: allowInvertHorizontal,
-                          allowInvertVertical: allowInvertVertical,
-                          data: data,
-                          onClose: () {
-                            if (isClosed.value) return Future.value();
-                            isClosed.value = true;
-                            completer.complete();
-                            return animationCompleter.future;
-                          },
-                          onImmediateClose: () {
+          // Escape closes the popover (a Select list, a date popup) while
+          // focus is inside it. A menu handles Escape itself, deeper in.
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): () {
+                if (isClosed.value) return;
+                isClosed.value = true;
+                completer.complete();
+              },
+            },
+            child: FocusScope(
+              autofocus: dismissBackdropFocus,
+              child: AnimatedBuilder(
+                  animation: isClosed,
+                  builder: (innerContext, child) {
+                    return AnimatedValueBuilder.animation(
+                        value: isClosed.value ? 0.0 : 1.0,
+                        initialValue: 0.0,
+                        curve: isClosed.value
+                            ? const Interval(0, 2 / 3)
+                            : Curves.linear,
+                        duration: isClosed.value
+                            ? (dismissDuration ?? kDefaultDuration)
+                            : (showDuration ??
+                                const Duration(milliseconds: 100)),
+                        onEnd: (value) {
+                          if (value == 0.0 && isClosed.value) {
                             popoverEntry.remove();
                             popoverEntry.dispose();
-                            // May already be closing (animated close running).
-                            if (!completer.isCompleted) completer.complete();
                             if (!animationCompleter.isCompleted) {
                               animationCompleter.complete();
                             }
-                          },
-                          onCloseWithResult: (value) {
-                            if (isClosed.value) return Future.value();
-                            isClosed.value = true;
-                            completer.complete(value as T);
-                            return animationCompleter.future;
-                          },
-                        );
-                        // A closing popover takes no taps, so a quick double
-                        // tap cannot run a menu action twice.
-                        return IgnorePointer(
-                          ignoring: isClosed.value,
-                          child: popoverAnchor,
-                        );
-                      });
-                }),
+                          }
+                        },
+                        builder: (innerContext, animation) {
+                          var popoverAnchor = PopoverAnchor(
+                            animation: animation,
+                            onTapOutside: () {
+                              if (isClosed.value) return;
+                              if (!modal) {
+                                isClosed.value = true;
+                                completer.complete();
+                              }
+                            },
+                            key: key,
+                            anchorContext: context,
+                            position: position!,
+                            alignment: resolvedAlignment,
+                            themes: themes,
+                            builder: builder,
+                            anchorSize: anchorSize,
+                            // anchorAlignment: anchorAlignment ?? alignment * -1,
+                            anchorAlignment: resolvedAnchorAlignment,
+                            widthConstraint: widthConstraint,
+                            heightConstraint: heightConstraint,
+                            regionGroupId: regionGroupId,
+                            offset: offset,
+                            transitionAlignment: transitionAlignment,
+                            margin: margin,
+                            follow: follow,
+                            consumeOutsideTaps: consumeOutsideTaps,
+                            onTickFollow: onTickFollow,
+                            allowInvertHorizontal: allowInvertHorizontal,
+                            allowInvertVertical: allowInvertVertical,
+                            data: data,
+                            onClose: () {
+                              if (isClosed.value) return Future.value();
+                              isClosed.value = true;
+                              completer.complete();
+                              return animationCompleter.future;
+                            },
+                            onImmediateClose: () {
+                              popoverEntry.remove();
+                              popoverEntry.dispose();
+                              // May already be closing (animated close running).
+                              if (!completer.isCompleted) completer.complete();
+                              if (!animationCompleter.isCompleted) {
+                                animationCompleter.complete();
+                              }
+                            },
+                            onCloseWithResult: (value) {
+                              if (isClosed.value) return Future.value();
+                              isClosed.value = true;
+                              completer.complete(value as T);
+                              return animationCompleter.future;
+                            },
+                          );
+                          // A closing popover takes no taps, so a quick double
+                          // tap cannot run a menu action twice.
+                          return IgnorePointer(
+                            ignoring: isClosed.value,
+                            child: popoverAnchor,
+                          );
+                        });
+                  }),
+            ),
           ),
         );
       },
