@@ -1554,8 +1554,11 @@ Decoration _buttonPrimaryDecoration(
     BuildContext context, Set<WidgetState> states) {
   var themeData = Theme.of(context);
   if (states.contains(WidgetState.disabled)) {
+    // muted with a mutedForeground label, as a disabled destructive button.
+    // The old mutedForeground fill was a solid dark slate that read as an
+    // enabled button.
     return BoxDecoration(
-      color: themeData.colorScheme.mutedForeground,
+      color: themeData.colorScheme.muted,
       borderRadius: BorderRadius.circular(themeData.radiusMd),
     );
   }
@@ -1575,7 +1578,9 @@ TextStyle _buttonPrimaryTextStyle(
     BuildContext context, Set<WidgetState> states) {
   var themeData = Theme.of(context);
   return themeData.typography.small.merge(themeData.typography.medium).copyWith(
-        color: themeData.colorScheme.primaryForeground,
+        color: states.contains(WidgetState.disabled)
+            ? themeData.colorScheme.mutedForeground
+            : themeData.colorScheme.primaryForeground,
       );
 }
 
@@ -1583,7 +1588,9 @@ IconThemeData _buttonPrimaryIconTheme(
     BuildContext context, Set<WidgetState> states) {
   var themeData = Theme.of(context);
   return IconThemeData(
-    color: themeData.colorScheme.primaryForeground,
+    color: states.contains(WidgetState.disabled)
+        ? themeData.colorScheme.mutedForeground
+        : themeData.colorScheme.primaryForeground,
   );
 }
 
