@@ -349,7 +349,9 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
                               visible: _controller.text.isEmpty,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(vertical: 1),
-                                alignment: widget.placeholderAlignment ?? Alignment.centerLeft,
+                                // Start, not left: in a right-to-left field the
+                                // placeholder sits where typing starts.
+                                alignment: widget.placeholderAlignment ?? AlignmentDirectional.centerStart,
                                 child: DefaultTextStyle(
                                   style: defaultTextStyle.merge(theme.typography.normal).merge(theme.typography.small).copyWith(
                                         color: theme.colorScheme.mutedForeground,
