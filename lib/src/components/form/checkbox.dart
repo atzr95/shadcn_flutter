@@ -103,8 +103,12 @@ class _CheckboxState extends State<Checkbox> with FormValueSupplier {
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.leading != null) widget.leading!.small().medium(),
-          SizedBox(width: theme.scaling * 8),
+          // The gaps space the box from its label: none without a label, so
+          // a bare checkbox is only its box (it centred 8px off in a slot).
+          if (widget.leading != null) ...[
+            widget.leading!.small().medium(),
+            SizedBox(width: theme.scaling * 8),
+          ],
           AnimatedContainer(
             duration: kDefaultDuration,
             width: theme.scaling * 16,
@@ -168,8 +172,10 @@ class _CheckboxState extends State<Checkbox> with FormValueSupplier {
                     ),
                   ),
           ),
-          SizedBox(width: theme.scaling * 8),
-          if (widget.trailing != null) widget.trailing!.small().medium(),
+          if (widget.trailing != null) ...[
+            SizedBox(width: theme.scaling * 8),
+            widget.trailing!.small().medium(),
+          ],
         ],
       ),
     );
