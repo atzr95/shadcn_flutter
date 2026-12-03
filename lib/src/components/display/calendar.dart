@@ -22,19 +22,30 @@ class CalendarTheme {
   /// Null: 32 × scaling. Larger values give touch layouts a bigger target.
   final double? cellSize;
 
-  const CalendarTheme({this.cellSize});
+  /// Used when [cellSize] is null: called with the calendar's own context,
+  /// so a theme set high in the tree (an app root) can size cells for where
+  /// the calendar is drawn (e.g. a scaled canvas). Null result: 32 × scaling.
+  final double? Function(BuildContext context)? cellSizeOf;
+
+  const CalendarTheme({this.cellSize, this.cellSizeOf});
+
+  /// The cell side for a calendar at [context], or null for the default.
+  double? resolveCellSize(BuildContext context) =>
+      cellSize ?? cellSizeOf?.call(context);
 
   @override
   bool operator ==(Object other) =>
-      other is CalendarTheme && other.cellSize == cellSize;
+      other is CalendarTheme &&
+      other.cellSize == cellSize &&
+      other.cellSizeOf == cellSizeOf;
 
   @override
-  int get hashCode => cellSize.hashCode;
+  int get hashCode => Object.hash(cellSize, cellSizeOf);
 }
 
 // Day cell side: the CalendarTheme value, else 32 × scaling.
 double _cellSize(BuildContext context) =>
-    ComponentTheme.maybeOf<CalendarTheme>(context)?.cellSize ??
+    ComponentTheme.maybeOf<CalendarTheme>(context)?.resolveCellSize(context) ??
     Theme.of(context).scaling * 32;
 
 // State of a month/year cell: enabled if the first or last day of the period
@@ -111,8 +122,9 @@ class _DatePickerDialogState extends State<DatePickerDialog> {
     final viewMode = widget.viewMode ?? widget.selectionMode;
     final cell = _cellSize(context);
     // Arrows grow to the cell size only when a CalendarTheme sets one.
-    final arrowMin =
-        ComponentTheme.maybeOf<CalendarTheme>(context)?.cellSize ?? 0;
+    final arrowMin = ComponentTheme.maybeOf<CalendarTheme>(context)
+            ?.resolveCellSize(context) ??
+        0;
     if (widget.selectionMode == CalendarSelectionMode.range) {
       return IntrinsicWidth(
         child: Column(

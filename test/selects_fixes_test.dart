@@ -103,6 +103,12 @@ void main() {
     expect(unset, Size.square(32 * scaling));
     expect(
         await dayCell(const CalendarTheme(cellSize: 44)), const Size(44, 44));
+    // cellSizeOf runs at the calendar; cellSize wins when both are set.
+    expect(await dayCell(CalendarTheme(cellSizeOf: (_) => 40)),
+        const Size(40, 40));
+    expect(
+        await dayCell(CalendarTheme(cellSize: 44, cellSizeOf: (_) => 40)),
+        const Size(44, 44));
   });
 
   testWidgets('DatePicker opens on the selected date\'s month', (tester) async {
