@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shadcn_flutter/src/components/control/hover.dart';
 
@@ -426,137 +427,155 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scaling = theme.scaling;
-    return ConstrainedBox(
-      constraints: widget.constraints ?? const BoxConstraints(),
-      child: TapRegion(
-        onTapOutside: (event) {
-          _focusNode.unfocus();
-        },
-        child: Button(
-          disableHoverEffect: widget.disableHoverEffect,
-          focusNode: _focusNode,
-          style: (widget.filled
-                  ? ButtonVariance.secondary
-                  : ButtonVariance.outline)
-              .copyWith(
-            decoration:
-                widget.borderRadius != null ? _overrideBorderRadius : null,
-            padding: widget.padding != null ? _overridePadding : null,
-          ),
-          onPressed: widget.onChanged == null
-              ? null
-              : () {
-                  _isOpening = true;
-                  final popupValueNotifier = ValueNotifier<List<T>>(
-                      widget.value == null ? const [] : [widget.value as T]);
-                  final popupClosed = Completer<void>();
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _closeOnEscape,
+      child: ConstrainedBox(
+        constraints: widget.constraints ?? const BoxConstraints(),
+        child: TapRegion(
+          onTapOutside: (event) {
+            _focusNode.unfocus();
+          },
+          child: Button(
+            disableHoverEffect: widget.disableHoverEffect,
+            focusNode: _focusNode,
+            style: (widget.filled
+                    ? ButtonVariance.secondary
+                    : ButtonVariance.outline)
+                .copyWith(
+              decoration:
+                  widget.borderRadius != null ? _overrideBorderRadius : null,
+              padding: widget.padding != null ? _overridePadding : null,
+            ),
+            onPressed: widget.onChanged == null
+                ? null
+                : () {
+                    _isOpening = true;
+                    final popupValueNotifier = ValueNotifier<List<T>>(
+                        widget.value == null ? const [] : [widget.value as T]);
+                    final popupClosed = Completer<void>();
 
-                  _popoverController
-                      .show(
-                    context: widget.popoverContext ?? context,
-                    alignment: widget.popoverAlignment,
-                    anchorAlignment: widget.popoverAnchorAlignment,
-                    widthConstraint: widget.popupWidthConstraint,
-                    overlayBarrier: OverlayBarrier(
-                      padding:
-                          const EdgeInsets.symmetric(vertical: 8) * scaling,
-                      borderRadius: BorderRadius.circular(theme.radiusLg),
-                    ),
-                    //handler: PopoverOverlayHandler(),
-                    handler: widget.overlayHandler ??
-                        (isMobile(theme.platform)
-                            ? const SheetOverlayHandler()
-                            : const PopoverOverlayHandler()),
-                    builder: (context) {
-                      return PopoverLifecycle(
-                        onDispose: () {
-                          popupClosed.complete();
-                        },
-                        child: SelectPopup<T>(
-                          value: popupValueNotifier,
-                          borderRadius: BorderRadius.circular(theme.radiusLg),
-                          margin:
-                              const EdgeInsets.symmetric(vertical: 8) * scaling,
-                          orderSelectedFirst: widget.orderSelectedFirst,
-                          searchPlaceholder: widget.searchPlaceholder,
-                          onSearch: widget.onSearch,
-                          searchFilter: widget.searchFilter,
-                          constraints: widget.popupConstraints,
-                          showUnrelatedValues: widget.showUnrelatedValues,
-                          autoClose: widget.autoClosePopover,
-                          onChanged: widget.onChanged == null
-                              ? null
-                              : (value, selected) {
-                                  if (selected && widget.value != value) {
-                                    widget.onChanged!(value);
-                                    reportNewFormValue(
-                                      value,
-                                      (value) {
-                                        if (widget.onChanged != null) {
-                                          widget.onChanged!(value);
-                                        }
-                                      },
-                                    );
-                                  } else if (widget.canUnselect &&
-                                      widget.value == value) {
-                                    widget.onChanged!(null);
-                                    reportNewFormValue(
-                                      null,
-                                      (value) {
-                                        if (widget.onChanged != null) {
-                                          widget.onChanged!(value as T?);
-                                        }
-                                      },
-                                    );
-                                  }
-                                },
-                          emptyBuilder: widget.emptyBuilder,
-                          surfaceBlur: widget.surfaceBlur,
-                          surfaceOpacity: widget.surfaceOpacity,
-                          children: _childrenNotifier,
-                        ),
-                      );
-                    },
-                  )
-                      .then(
-                    (value) {
-                      _focusNode.requestFocus();
-                    },
-                  );
+                    _popoverController
+                        .show(
+                      context: widget.popoverContext ?? context,
+                      alignment: widget.popoverAlignment,
+                      anchorAlignment: widget.popoverAnchorAlignment,
+                      widthConstraint: widget.popupWidthConstraint,
+                      overlayBarrier: OverlayBarrier(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: 8) * scaling,
+                        borderRadius: BorderRadius.circular(theme.radiusLg),
+                      ),
+                      //handler: PopoverOverlayHandler(),
+                      handler: widget.overlayHandler ??
+                          (isMobile(theme.platform)
+                              ? const SheetOverlayHandler()
+                              : const PopoverOverlayHandler()),
+                      builder: (context) {
+                        return PopoverLifecycle(
+                          onDispose: () {
+                            popupClosed.complete();
+                          },
+                          child: SelectPopup<T>(
+                            value: popupValueNotifier,
+                            borderRadius: BorderRadius.circular(theme.radiusLg),
+                            margin: const EdgeInsets.symmetric(vertical: 8) *
+                                scaling,
+                            orderSelectedFirst: widget.orderSelectedFirst,
+                            searchPlaceholder: widget.searchPlaceholder,
+                            onSearch: widget.onSearch,
+                            searchFilter: widget.searchFilter,
+                            constraints: widget.popupConstraints,
+                            showUnrelatedValues: widget.showUnrelatedValues,
+                            autoClose: widget.autoClosePopover,
+                            onChanged: widget.onChanged == null
+                                ? null
+                                : (value, selected) {
+                                    if (selected && widget.value != value) {
+                                      widget.onChanged!(value);
+                                      reportNewFormValue(
+                                        value,
+                                        (value) {
+                                          if (widget.onChanged != null) {
+                                            widget.onChanged!(value);
+                                          }
+                                        },
+                                      );
+                                    } else if (widget.canUnselect &&
+                                        widget.value == value) {
+                                      widget.onChanged!(null);
+                                      reportNewFormValue(
+                                        null,
+                                        (value) {
+                                          if (widget.onChanged != null) {
+                                            widget.onChanged!(value as T?);
+                                          }
+                                        },
+                                      );
+                                    }
+                                  },
+                            emptyBuilder: widget.emptyBuilder,
+                            surfaceBlur: widget.surfaceBlur,
+                            surfaceOpacity: widget.surfaceOpacity,
+                            children: _childrenNotifier,
+                          ),
+                        );
+                      },
+                    )
+                        .then(
+                      (value) {
+                        _focusNode.requestFocus();
+                      },
+                    );
 
-                  popupClosed.future.then((_) {
-                    _isOpening = false;
-                    popupValueNotifier.dispose();
-                  });
-                },
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: widget.value != null
-                      ? widget.itemBuilder(
-                          context,
-                          widget.value as T,
-                        )
-                      : placeholder,
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.only(left: 8 * scaling),
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    color: theme.colorScheme.foreground,
-                    opacity: 0.5,
+                    popupClosed.future.then((_) {
+                      _isOpening = false;
+                      popupValueNotifier.dispose();
+                    });
+                  },
+            child: Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: widget.value != null
+                        ? widget.itemBuilder(
+                            context,
+                            widget.value as T,
+                          )
+                        : placeholder,
                   ),
-                  child: const Icon(Icons.unfold_more).iconSmall(),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: EdgeInsets.only(left: 8 * scaling),
+                  child: IconTheme.merge(
+                    data: IconThemeData(
+                      color: theme.colorScheme.foreground,
+                      opacity: 0.5,
+                    ),
+                    child: const Icon(Icons.unfold_more).iconSmall(),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  /// Escape closes the open popup. Focus stays on the Select button while
+  /// the popup is open, so the key arrives here, not in the popup. With no
+  /// popup open the key passes on (a dialog's own Escape still works).
+  KeyEventResult _closeOnEscape(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape &&
+        _popoverController.hasOpenPopover) {
+      _popoverController.close();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 }
 
