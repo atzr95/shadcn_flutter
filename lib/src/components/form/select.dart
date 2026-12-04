@@ -677,6 +677,11 @@ class SelectPopupState<T> extends State<SelectPopup<T>> {
                         child: TextField(
                           controller: _searchController,
                           border: false,
+                          // Typing right after the popup opens searches. Not
+                          // on phones: the keyboard would cover the list.
+                          autofocus: defaultTargetPlatform !=
+                                  TargetPlatform.iOS &&
+                              defaultTargetPlatform != TargetPlatform.android,
                           placeholder: widget.searchPlaceholder,
                           onChanged: (value) {
                             widget.onSearch?.call(value);
