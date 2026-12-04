@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -177,6 +180,38 @@ void main() {
     await tester.tapAt(rect.topCenter - const Offset(0, 8));
 
     expect(changed, isTrue);
+  });
+
+  testWidgets('Escape closes an open Select popup', (tester) async {
+    // Desktop: a Select opens a popover there (a sheet on mobile).
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    await tester.pumpWidget(_app(
+      Builder(
+        builder: (context) => Select<String>(
+          value: 'a',
+          popoverContext: context,
+          itemBuilder: (context, item) => Text(item),
+          onChanged: (_) {},
+          children: const [
+            SelectItemButton(value: 'a', child: Text('Apple')),
+            SelectItemButton(value: 'b', child: Text('Banana')),
+          ],
+        ),
+      ),
+    ));
+    // pump, not pumpAndSettle: an open popover follows its anchor each frame.
+    await tester.tap(find.byType(Select<String>));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_text('Banana'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_text('Banana'), findsNothing);
+    // Reset in the test body: the framework checks it before tear-downs run.
+    debugDefaultTargetPlatformOverride = null;
   });
 }
 

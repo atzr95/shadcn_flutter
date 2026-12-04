@@ -4,7 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// Moves a global [position] into the space of the overlay at
@@ -116,17 +117,8 @@ class PopoverOverlayHandler extends OverlayHandler {
     overlayEntry = OverlayEntry(
       builder: (innerContext) {
         return RepaintBoundary(
-          // Escape closes the popover (a Select list, a date popup) while
-          // focus is inside it. A menu handles Escape itself, deeper in.
-          child: CallbackShortcuts(
-            bindings: {
-              const SingleActivator(LogicalKeyboardKey.escape): () {
-                if (isClosed.value) return;
-                isClosed.value = true;
-                completer.complete();
-              },
-            },
-            child: FocusScope(
+          child: Builder(
+            builder: (_) => FocusScope(
               autofocus: dismissBackdropFocus,
               child: AnimatedBuilder(
                   animation: isClosed,
@@ -232,12 +224,45 @@ class PopoverOverlayHandler extends OverlayHandler {
         if (route.isActive) route.unregisterPopEntry(popEntry);
       };
     }
+    // Escape closes the newest open popover (a Select list, a date popup, a
+    // dropdown). A keyboard handler, not a shortcut in the popover: focus is
+    // often outside it (on the button that opened it, or dropped to the
+    // navigator after a click), so a focus-tree shortcut never sees the key.
+    // Tooltips (dismissBackdropFocus false) are left alone.
+    if (dismissBackdropFocus && barrierDismissable) {
+      final token = Object();
+      _openPopovers.add(token);
+      bool onKey(KeyEvent event) {
+        if (event is! KeyDownEvent ||
+            event.logicalKey != LogicalKeyboardKey.escape ||
+            isClosed.value ||
+            _openPopovers.last != token) {
+          return false;
+        }
+        isClosed.value = true;
+        completer.complete();
+        return true;
+      }
+
+      HardwareKeyboard.instance.addHandler(onKey);
+      void onClosed() {
+        if (!isClosed.value) return;
+        isClosed.removeListener(onClosed);
+        HardwareKeyboard.instance.removeHandler(onKey);
+        _openPopovers.remove(token);
+      }
+
+      isClosed.addListener(onClosed);
+    }
     if (barrierEntry != null) {
       overlay.insert(barrierEntry);
     }
     overlay.insert(overlayEntry);
     return popoverEntry;
   }
+
+  /// Open popovers that Escape can close, oldest first.
+  static final List<Object> _openPopovers = [];
 }
 
 /// Blocks route pops while its popover is open; a pop attempt closes the
