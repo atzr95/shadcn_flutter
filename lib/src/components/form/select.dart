@@ -3,6 +3,38 @@ import 'package:flutter/foundation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shadcn_flutter/src/components/control/hover.dart';
 
+/// Sizes every [Select] and [MultiSelect] trigger under it. Set it high in
+/// the tree (an app root) so a trigger matches the text fields beside it
+/// (see [TextFieldTheme]).
+class SelectTheme {
+  /// Called with each trigger's own context; the trigger is at least this
+  /// tall, never above the caller's own max height. Null result: the
+  /// trigger's natural height.
+  final double? Function(BuildContext context)? minHeightOf;
+
+  const SelectTheme({this.minHeightOf});
+
+  @override
+  bool operator ==(Object other) =>
+      other is SelectTheme && other.minHeightOf == minHeightOf;
+
+  @override
+  int get hashCode => minHeightOf.hashCode;
+}
+
+/// The trigger's [own] constraints, raised to the [SelectTheme] min height.
+BoxConstraints _triggerConstraints(
+    BuildContext context, BoxConstraints? own) {
+  final base = own ?? const BoxConstraints();
+  final minHeight = ComponentTheme.maybeOf<SelectTheme>(context)
+      ?.minHeightOf
+      ?.call(context);
+  if (minHeight == null || minHeight <= base.minHeight) return base;
+  return base.copyWith(
+    minHeight: minHeight < base.maxHeight ? minHeight : base.maxHeight,
+  );
+}
+
 typedef SearchFilter<T> = int Function(T item, String query);
 typedef SearchIndexer = int Function(String query);
 
@@ -427,7 +459,7 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
     final theme = Theme.of(context);
     final scaling = theme.scaling;
     return ConstrainedBox(
-      constraints: widget.constraints ?? const BoxConstraints(),
+      constraints: _triggerConstraints(context, widget.constraints),
       child: TapRegion(
         onTapOutside: (event) {
           _focusNode.unfocus();
@@ -1107,7 +1139,7 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
         widget.value.length == totalSelectableItems && totalSelectableItems > 0;
 
     return ConstrainedBox(
-      constraints: widget.constraints ?? const BoxConstraints(),
+      constraints: _triggerConstraints(context, widget.constraints),
       child: TapRegion(
         onTapOutside: (event) {
           _focusNode.unfocus();

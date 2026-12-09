@@ -37,6 +37,46 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('plain'))).height, lessThan(80));
   });
 
+  testWidgets('SelectTheme sets a min height, label centred, max kept',
+      (tester) async {
+    Widget select(String key, {BoxConstraints? constraints}) => Select<int>(
+          key: Key(key),
+          value: 1,
+          constraints: constraints,
+          onChanged: (_) {},
+          itemBuilder: (_, v) => Text('Item $v', key: Key('$key-label')),
+          children: const [SelectItemButton(value: 1, child: Text('Item 1'))],
+        );
+    Widget host() => SizedBox(
+          width: 300,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              select('themed'),
+              select('capped', constraints: const BoxConstraints(maxHeight: 50)),
+            ],
+          ),
+        );
+
+    await tester.pumpWidget(_app(Center(
+      child: ComponentTheme(
+        data: SelectTheme(minHeightOf: (_) => 80),
+        child: host(),
+      ),
+    )));
+    final box = tester.getRect(find.byKey(const Key('themed')));
+    expect(box.height, 80);
+    final label = tester.getRect(find.byKey(const Key('themed-label')));
+    expect(label.center.dy, closeTo(box.center.dy, 1));
+    // A caller's own max height wins over the theme.
+    expect(tester.getSize(find.byKey(const Key('capped'))).height, 50);
+
+    // No theme: the natural height, as before.
+    await tester.pumpWidget(_app(Center(child: host())));
+    expect(tester.getSize(find.byKey(const Key('themed'))).height,
+        lessThan(80));
+  });
+
   testWidgets('dark primary label is one weight heavier than light',
       (tester) async {
     // Text is pixel_snap's, so find.text does not match it.
