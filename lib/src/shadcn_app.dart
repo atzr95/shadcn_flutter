@@ -255,7 +255,6 @@ class _ShadcnAppState extends State<ShadcnApp> {
   @override
   void initState() {
     super.initState();
-    _platform.onThemeChanged(widget.theme);
     // _heroController = ShadcnApp.createMaterialHeroController();
     _heroController = HeroController(
       createRectTween: (begin, end) {
@@ -284,9 +283,6 @@ class _ShadcnAppState extends State<ShadcnApp> {
       } else {
         BrowserContextMenu.enableContextMenu();
       }
-    }
-    if (widget.theme != oldWidget.theme) {
-      _platform.onThemeChanged(widget.theme);
     }
   }
 
@@ -416,6 +412,10 @@ class _ShadcnAppState extends State<ShadcnApp> {
     final key = (scheme, fontFamily);
     if (key == _derivedFrom) return;
     _derivedFrom = key;
+    // The web loader's colours for the next visit: the theme on screen, so a
+    // dark-mode user does not get a light loader (widget.theme is always the
+    // light one).
+    _platform.onThemeChanged(theme);
     final base = m.ThemeData.from(
       colorScheme: m.ColorScheme.fromSeed(
         seedColor: scheme.primary,
