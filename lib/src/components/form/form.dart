@@ -981,7 +981,8 @@ class FormEntryState extends State<FormEntry> {
     var newController = Data.maybeOf<FormController>(context);
     if (oldController != newController) {
       oldController?.removeListener(_onControllerChanged);
-      oldController?.detach(widget.key);
+      oldController?.detach(widget.key, this);
+      newController?._claim(widget.key, this);
       newController?.addListener(_onControllerChanged);
       _controller = newController;
       _onControllerChanged();
@@ -1010,7 +1011,7 @@ class FormEntryState extends State<FormEntry> {
   @override
   void dispose() {
     _controller?.removeListener(_onControllerChanged);
-    _controller?.detach(widget.key);
+    _controller?.detach(widget.key, this);
     super.dispose();
   }
 
@@ -1080,6 +1081,10 @@ class Form extends StatefulWidget {
 class FormController extends ChangeNotifier {
   final Map<FormKey, FormValueState> _attachedInputs = {};
   final Map<FormKey, FutureOr<ValidationResult?>> _validity = {};
+  // The FormEntry that holds each key now. A field swapped for another with
+  // the same key (tabs) mounts before the old one disposes; without this the
+  // old one's detach dropped the new field, so submit never validated it.
+  final Map<FormKey, FormEntryState> _owners = {};
 
   bool _disposed = false;
 
@@ -1221,7 +1226,20 @@ class FormController extends ChangeNotifier {
     return null;
   }
 
-  void detach(FormKey key) {
+  /// A new [owner] takes [key]: the previous holder's value and validator
+  /// (maybe another validator) are dropped, as its detach would have done.
+  void _claim(FormKey key, FormEntryState owner) {
+    _owners[key] = owner;
+    _attachedInputs.remove(key);
+    _validity.remove(key);
+  }
+
+  /// Drops [key]. With [owner], only while that entry still holds the key.
+  void detach(FormKey key, [FormEntryState? owner]) {
+    if (owner != null) {
+      if (_owners[key] != owner) return;
+      _owners.remove(key);
+    }
     if (_attachedInputs.containsKey(key)) {
       _attachedInputs.remove(key);
       _validity.remove(key);

@@ -135,6 +135,33 @@ void main() {
     expect(result.errors.keys, contains(_name));
   });
 
+  testWidgets('a field swapped for one with the same key is validated',
+      (tester) async {
+    // Tabs: the new field mounts before the old one disposes. The old one's
+    // detach used to drop the new field, so submit skipped it.
+    late BuildContext formContext;
+    Widget build(String tab, Validator<String> validator) => _app(Form(
+          child: Builder(builder: (context) {
+            formContext = context;
+            return KeyedSubtree(
+              key: ValueKey(tab),
+              child: FormField<String>(
+                key: _name,
+                label: const Text('Name'),
+                validator: validator,
+                child: const TextField(),
+              ),
+            );
+          }),
+        ));
+
+    await tester.pumpWidget(build('a', const LengthValidator(min: 0)));
+    await tester.pumpWidget(build('b', const NotEmptyValidator()));
+
+    final result = formContext.submitForm() as SubmissionResult;
+    expect(result.errors.keys, contains(_name));
+  });
+
   testWidgets('removing a FormEntry validator clears its error on submit',
       (tester) async {
     var submitted = false;
