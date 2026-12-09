@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 OverlayCompleter<T?> showDropdown<T>({
@@ -29,6 +30,12 @@ OverlayCompleter<T?> showDropdown<T>({
   final scaling = theme.scaling;
   final GlobalKey regionKey = GlobalKey();
   final overlayManager = OverlayManager.of(context);
+  // The opener runs on key down (Clickable's Enter / Space), so a held key
+  // here means the keyboard opened the menu; a click holds none.
+  final keys = HardwareKeyboard.instance.logicalKeysPressed;
+  final byKeyboard = keys.contains(LogicalKeyboardKey.enter) ||
+      keys.contains(LogicalKeyboardKey.numpadEnter) ||
+      keys.contains(LogicalKeyboardKey.space);
   return overlayManager.showMenu<T>(
     context: context,
     key: key,
@@ -57,7 +64,7 @@ OverlayCompleter<T?> showDropdown<T>({
     ),
     builder: (context) {
       return Data.inherit(
-        data: DropdownMenuData(regionKey),
+        data: DropdownMenuData(regionKey, openedByKeyboard: byKeyboard),
         child: builder(context),
       );
     },
@@ -67,7 +74,11 @@ OverlayCompleter<T?> showDropdown<T>({
 class DropdownMenuData {
   final GlobalKey key;
 
-  DropdownMenuData(this.key);
+  /// The menu was opened with Enter or Space: [DropdownMenu] starts on its
+  /// first item.
+  final bool openedByKeyboard;
+
+  DropdownMenuData(this.key, {this.openedByKeyboard = false});
 }
 
 class DropdownMenu extends StatefulWidget {
@@ -91,12 +102,14 @@ class _DropdownMenuState extends State<DropdownMenu> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isSheetOverlay = SheetOverlayHandler.isSheetOverlay(context);
+    final data = Data.maybeOf<DropdownMenuData>(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(
         minWidth: 192,
       ),
       child: MenuGroup(
-        regionGroupId: Data.maybeOf<DropdownMenuData>(context)?.key,
+        regionGroupId: data?.key,
+        focusFirstItem: data?.openedByKeyboard ?? false,
         subMenuOffset: const Offset(8, -4) * theme.scaling,
         itemPadding: isSheetOverlay
             ? const EdgeInsets.symmetric(horizontal: 8) * theme.scaling

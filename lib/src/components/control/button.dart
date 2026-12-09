@@ -1577,11 +1577,21 @@ Decoration _buttonPrimaryDecoration(
 TextStyle _buttonPrimaryTextStyle(
     BuildContext context, Set<WidgetState> states) {
   var themeData = Theme.of(context);
-  return themeData.typography.small.merge(themeData.typography.medium).copyWith(
-        color: states.contains(WidgetState.disabled)
-            ? themeData.colorScheme.mutedForeground
-            : themeData.colorScheme.primaryForeground,
-      );
+  final style =
+      themeData.typography.small.merge(themeData.typography.medium).copyWith(
+            color: states.contains(WidgetState.disabled)
+                ? themeData.colorScheme.mutedForeground
+                : themeData.colorScheme.primaryForeground,
+          );
+  // Dark themes put a dark label on a bright fill (a white one fails AA on
+  // a bright blue). Dark on bright reads thinner than the light-on-dark
+  // outline button beside it, so the label goes one step heavier there.
+  if (themeData.brightness != Brightness.dark ||
+      states.contains(WidgetState.disabled)) {
+    return style;
+  }
+  final weight = (style.fontWeight ?? FontWeight.w500).index;
+  return style.copyWith(fontWeight: FontWeight.values[min(weight + 1, 8)]);
 }
 
 IconThemeData _buttonPrimaryIconTheme(

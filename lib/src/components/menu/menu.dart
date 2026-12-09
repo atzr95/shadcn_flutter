@@ -409,7 +409,9 @@ class _MenuButtonState extends State<MenuButton> {
               animation: menuData!.popoverController,
               builder: (context, child) {
                 return Button(
-                  disableFocusOutline: true,
+                  // The ring marks the keyboard item: the accent fill alone is
+                  // ~1.1:1 on the popup. Only the keyboard focuses an item
+                  // (hover and taps do not), so a mouse user never sees it.
                   alignment: menuGroupData.direction == Axis.vertical
                       ? AlignmentDirectional.centerStart
                       : Alignment.center,
@@ -612,7 +614,12 @@ class MenuGroup extends StatefulWidget {
     this.actions = const {},
     required this.direction,
     required this.itemPadding,
+    this.focusFirstItem = false,
   });
+
+  /// Focuses the first item once the group is shown: a menu opened with the
+  /// keyboard starts on an item, as Down would, so Enter works at once.
+  final bool focusFirstItem;
 
   @override
   State<MenuGroup> createState() => _MenuGroupState();
@@ -628,6 +635,12 @@ class _MenuGroupState extends State<MenuGroup> {
     _data = List.generate(widget.children.length, (i) {
       return MenuData();
     });
+    if (widget.focusFirstItem) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _focusScopeNode.traversalDescendants.firstOrNull?.requestFocus();
+      });
+    }
   }
 
   @override

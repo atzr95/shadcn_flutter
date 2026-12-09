@@ -1,0 +1,113 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:shadcn_flutter/src/components/layout/focus_outline.dart';
+
+Widget _app(Widget home, {bool dark = false}) => ShadcnApp(
+      theme: ThemeData(
+        colorScheme: dark ? ColorSchemes.darkZinc() : ColorSchemes.lightZinc(),
+        radius: 0.5,
+      ),
+      home: home,
+    );
+
+void main() {
+  testWidgets('TextFieldTheme sets a min height on bordered fields only',
+      (tester) async {
+    await tester.pumpWidget(_app(ComponentTheme(
+      // Above the test font's natural field height.
+      data: TextFieldTheme(minHeightOf: (_) => 80),
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(key: Key('bordered')),
+          TextField(key: Key('borderless'), border: false),
+        ],
+      ),
+    )));
+    expect(tester.getSize(find.byKey(const Key('bordered'))).height, 80);
+    expect(tester.getSize(find.byKey(const Key('borderless'))).height,
+        lessThan(80));
+
+    // No theme: the natural height, as before.
+    await tester.pumpWidget(_app(const Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [TextField(key: Key('plain'))],
+    )));
+    expect(tester.getSize(find.byKey(const Key('plain'))).height, lessThan(80));
+  });
+
+  testWidgets('dark primary label is one weight heavier than light',
+      (tester) async {
+    // Text is pixel_snap's, so find.text does not match it.
+    FontWeight? weight() => DefaultTextStyle.of(tester.element(
+            find.byWidgetPredicate((w) => w is Text && w.data == 'Save')))
+        .style
+        .fontWeight;
+
+    Widget button() => Center(
+          child: PrimaryButton(onPressed: () {}, child: const Text('Save')),
+        );
+    await tester.pumpWidget(_app(button()));
+    await tester.pumpAndSettle();
+    final light = weight();
+    await tester.pumpWidget(_app(button(), dark: true));
+    await tester.pumpAndSettle();
+    expect(weight(), FontWeight.values[light!.index + 1]);
+  });
+
+  group('dropdown menu focus', () {
+    late FocusNode opener;
+
+    Future<void> pumpMenu(WidgetTester tester) async {
+      opener = FocusNode();
+      addTearDown(opener.dispose);
+      await tester.pumpWidget(_app(Center(
+        child: Builder(
+          builder: (context) => PrimaryButton(
+            key: const Key('opener'),
+            focusNode: opener,
+            onPressed: () => showDropdown(
+              context: context,
+              builder: (_) => DropdownMenu(children: [
+                MenuButton(
+                  key: const Key('first'),
+                  onPressed: (_) {},
+                  child: const Text('First'),
+                ),
+                MenuButton(onPressed: (_) {}, child: const Text('Second')),
+              ]),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      )));
+    }
+
+    // The item's own FocusOutline sits below the MenuButton key.
+    bool itemRingOn(WidgetTester tester) => tester
+        .widgetList<FocusOutline>(find.descendant(
+          of: find.byKey(const Key('first')),
+          matching: find.byType(FocusOutline),
+        ))
+        .any((outline) => outline.focused);
+
+    testWidgets('Enter opens it on the first item, with a visible ring',
+        (tester) async {
+      await pumpMenu(tester);
+      opener.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(itemRingOn(tester), isTrue);
+    });
+
+    testWidgets('a click opens it with no item focused', (tester) async {
+      await pumpMenu(tester);
+      await tester.tap(find.byKey(const Key('opener')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('first')), findsOneWidget);
+      expect(itemRingOn(tester), isFalse);
+    });
+  });
+}

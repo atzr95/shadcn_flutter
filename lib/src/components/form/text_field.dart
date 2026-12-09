@@ -4,6 +4,25 @@ import 'package:pixel_snap/material.dart' as material;
 
 import '../../../shadcn_flutter.dart';
 
+/// Sizes every bordered [TextField] under it. Set it high in the tree (an app
+/// root) to give touch layouts a taller field.
+class TextFieldTheme {
+  /// Called with each field's own context; the field is at least this tall
+  /// (border and padding included). Null result: the field's natural height.
+  /// Borderless fields are left alone: they sit inside a row that owns its
+  /// height (an inline form row), and a taller field would grow that row.
+  final double? Function(BuildContext context)? minHeightOf;
+
+  const TextFieldTheme({this.minHeightOf});
+
+  @override
+  bool operator ==(Object other) =>
+      other is TextFieldTheme && other.minHeightOf == minHeightOf;
+
+  @override
+  int get hashCode => minHeightOf.hashCode;
+}
+
 // just wrap around the material.TextField widget
 class TextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -229,6 +248,11 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
     }
     var maxLines = widget.maxLines;
     maxLines ??= widget.obscureText ? 1 : null;
+    final minHeight = widget.border
+        ? ComponentTheme.maybeOf<TextFieldTheme>(context)
+            ?.minHeightOf
+            ?.call(context)
+        : null;
     return ListenableBuilder(
       listenable: _statesController,
       builder: (context, child) {
@@ -239,6 +263,10 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
             child: TextFieldTapRegion(
               enabled: widget.enabled,
               child: Container(
+                // The row inside centres its children in the extra height.
+                constraints: minHeight == null
+                    ? null
+                    : BoxConstraints(minHeight: minHeight),
                 decoration: BoxDecoration(
                   borderRadius: optionallyResolveBorderRadius(context, widget.borderRadius) ?? BorderRadius.circular(theme.radiusMd),
                   color: widget.filled ? theme.colorScheme.muted : null,
