@@ -3173,40 +3173,43 @@ class ButtonStyleOverride extends StatelessWidget {
     if (inherit) {
       var data = Data.maybeOf<ButtonStyleOverrideData>(context);
       if (data != null) {
+        // Each closure calls this widget's own delegate (this.x), never the
+        // local it is assigned to: that called itself forever (stack
+        // overflow) when one inherit override sat under another.
         decoration = (context, state, value) {
           return data.decoration?.call(context, state,
-                  decoration?.call(context, state, value) ?? value) ??
-              decoration?.call(context, state, value) ??
+                  this.decoration?.call(context, state, value) ?? value) ??
+              this.decoration?.call(context, state, value) ??
               value;
         };
         mouseCursor = (context, state, value) {
           return data.mouseCursor?.call(context, state,
-                  mouseCursor?.call(context, state, value) ?? value) ??
-              mouseCursor?.call(context, state, value) ??
+                  this.mouseCursor?.call(context, state, value) ?? value) ??
+              this.mouseCursor?.call(context, state, value) ??
               value;
         };
         padding = (context, state, value) {
           return data.padding?.call(context, state,
-                  padding?.call(context, state, value) ?? value) ??
-              padding?.call(context, state, value) ??
+                  this.padding?.call(context, state, value) ?? value) ??
+              this.padding?.call(context, state, value) ??
               value;
         };
         textStyle = (context, state, value) {
           return data.textStyle?.call(context, state,
-                  textStyle?.call(context, state, value) ?? value) ??
-              textStyle?.call(context, state, value) ??
+                  this.textStyle?.call(context, state, value) ?? value) ??
+              this.textStyle?.call(context, state, value) ??
               value;
         };
         iconTheme = (context, state, value) {
           return data.iconTheme?.call(context, state,
-                  iconTheme?.call(context, state, value) ?? value) ??
-              iconTheme?.call(context, state, value) ??
+                  this.iconTheme?.call(context, state, value) ?? value) ??
+              this.iconTheme?.call(context, state, value) ??
               value;
         };
         margin = (context, state, value) {
           return data.margin?.call(context, state,
-                  margin?.call(context, state, value) ?? value) ??
-              margin?.call(context, state, value) ??
+                  this.margin?.call(context, state, value) ?? value) ??
+              this.margin?.call(context, state, value) ??
               value;
         };
       }
