@@ -1329,7 +1329,21 @@ class FormErrorBuilder extends StatelessWidget {
         animation: formController,
         builder: (context, child) {
           final errors = formController.validities;
-          // future builder
+          // Every result known now (no async validator running): build with
+          // them at once. The FutureBuilder's first frame is always
+          // "waiting", which marked every field as pending, so a valid
+          // form's submit button turned off for a frame on each change
+          // (and for several frames while a dialog opened).
+          if (!errors.values.any((v) => v is Future)) {
+            return builder(
+                context,
+                {
+                  for (var entry in errors.entries)
+                    if (entry.value != null)
+                      entry.key: entry.value as ValidationResult,
+                },
+                child);
+          }
           return FutureBuilder<List<MapEntry<FormKey, ValidationResult?>>>(
             future: Future.wait(errors.entries.map((entry) {
               var key = entry.key;

@@ -63,6 +63,31 @@ void main() {
     expect(d == ValidatorBuilder<String>((v) => null), isFalse);
   });
 
+  testWidgets('FormErrorBuilder shows sync results on the first frame',
+      (tester) async {
+    // A FutureBuilder's first frame is "waiting": every field read as
+    // pending, so a valid form's Save was off for a frame on each change.
+    final seen = <Map<FormKey, ValidationResult>>[];
+    await tester.pumpWidget(_app(Form(
+      child: Column(children: [
+        const FormField<String>(
+          key: _name,
+          label: Text('Name'),
+          validator: NotEmptyValidator(),
+          child: TextField(initialValue: 'x'),
+        ),
+        FormErrorBuilder(builder: (context, errors, _) {
+          seen.add(errors);
+          return const SizedBox();
+        }),
+      ]),
+    )));
+    await tester.pump();
+    expect(seen, isNotEmpty);
+    expect(seen.where((e) => e.values.any((v) => v is WaitingResult)),
+        isEmpty);
+  });
+
   testWidgets('submitForm blocks onSubmit on a sync InvalidResult',
       (tester) async {
     var submitted = false;
