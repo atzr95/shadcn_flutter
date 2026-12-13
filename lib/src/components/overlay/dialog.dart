@@ -179,10 +179,26 @@ class DialogRoute<T> extends RawDialogRoute<T> {
             return dialog;
           },
           barrierLabel: barrierLabel ?? 'Dismiss',
-          transitionDuration: const Duration(milliseconds: 150),
+          transitionDuration: _isTopEdge(alignment)
+              ? const Duration(milliseconds: 240)
+              : const Duration(milliseconds: 200),
         );
+
+  // Leaving is quicker than arriving, so a closed dialog gets out of the way.
+  @override
+  Duration get reverseTransitionDuration => _isTopEdge(alignment)
+      ? const Duration(milliseconds: 180)
+      : const Duration(milliseconds: 150);
 }
 
+/// A dialog pinned to the top edge (a form or picker) rather than centred.
+bool _isTopEdge(AlignmentGeometry alignment) =>
+    alignment.resolve(TextDirection.ltr).y <= -1;
+
+/// How a dialog comes and goes. A top-edge dialog drops 12 px from the top
+/// edge and fades in; a centred one (a short confirm) grows from 95%. Both
+/// leave the way they came, faster (see DialogRoute). With the system's
+/// reduce-motion setting it only fades.
 Widget _buildShadcnDialogTransitions(
     BuildContext context,
     BorderRadiusGeometry borderRadius,
@@ -190,23 +206,29 @@ Widget _buildShadcnDialogTransitions(
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child) {
-  return Align(
-    alignment: alignment,
-    child: ScaleTransition(
-      scale: CurvedAnimation(
-        parent: animation.drive(Tween<double>(begin: 0.7, end: 1.0)),
-        curve: Curves.easeOut,
-        reverseCurve: Curves.easeIn,
-      ),
-      child: FadeTransition(
-        opacity: CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOut,
-        ),
-        child: child,
-      ),
-    ),
+  final curved = CurvedAnimation(
+    parent: animation,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
   );
+  Widget moved = FadeTransition(opacity: curved, child: child);
+  final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  if (!reduced) {
+    moved = _isTopEdge(alignment)
+        ? AnimatedBuilder(
+            animation: curved,
+            child: moved,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(0, -12 * (1 - curved.value)),
+              child: child,
+            ),
+          )
+        : ScaleTransition(
+            scale: curved.drive(Tween<double>(begin: 0.95, end: 1.0)),
+            child: moved,
+          );
+  }
+  return Align(alignment: alignment, child: moved);
 }
 
 Future<T?> showDialog<T>({
