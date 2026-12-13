@@ -1591,17 +1591,60 @@ class FormField<T> extends StatelessWidget {
                 Gap(theme.scaling * 8),
                 hint!.xSmall().muted(),
               ],
-              if (error is InvalidResult) ...[
-                Gap(theme.scaling * 8),
-                DefaultTextStyle.merge(
-                  style: TextStyle(color: theme.colorScheme.destructive),
-                  child: Text(error.message).xSmall().medium(),
-                ),
-              ],
+              // The message opens its space and fades in (150 ms) when it
+              // appears, and the other way when it goes; reduce motion: no
+              // move, a cut.
+              _FieldMessage(
+                message: error is InvalidResult ? error.message : null,
+                gap: theme.scaling * 8,
+                color: theme.colorScheme.destructive,
+              ),
             ],
           );
         },
         child: child,
+      ),
+    );
+  }
+}
+
+/// A form field's error line that eases in and out instead of popping.
+class _FieldMessage extends StatelessWidget {
+  final String? message;
+  final double gap;
+  final Color color;
+
+  const _FieldMessage({
+    required this.message,
+    required this.gap,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    const duration = Duration(milliseconds: 150);
+    final text = message;
+    return AnimatedSize(
+      duration: reduced ? Duration.zero : duration,
+      curve: Curves.easeOutCubic,
+      alignment: AlignmentDirectional.topStart,
+      child: AnimatedSwitcher(
+        duration: reduced ? Duration.zero : duration,
+        layoutBuilder: (current, previous) => Stack(
+          alignment: AlignmentDirectional.topStart,
+          children: [...previous, if (current != null) current],
+        ),
+        child: text == null
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                key: ValueKey(text),
+                padding: EdgeInsets.only(top: gap),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: color),
+                  child: Text(text).xSmall().medium(),
+                ),
+              ),
       ),
     );
   }
