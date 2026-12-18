@@ -13,6 +13,19 @@ Widget _app(Widget home) => ShadcnApp(
     );
 
 void main() {
+  testWidgets('dialog barrier respects the theme and explicit overrides',
+      (tester) async {
+    const dim = Color(0x570F172A);
+    for (final override in <Color?>[null, Colors.transparent]) {
+      await tester.pumpWidget(_app(ComponentTheme(
+        data: const AlertDialogTheme(barrierColor: dim),
+        child: AlertDialog(barrierColor: override, title: const Text('Edit')),
+      )));
+      final card = tester.widget<ModalContainer>(find.byType(ModalContainer));
+      expect(card.barrierColor, override ?? dim);
+    }
+  });
+
   testWidgets('back closes a modal popover, not the dialog under it',
       (tester) async {
     _phone(tester);

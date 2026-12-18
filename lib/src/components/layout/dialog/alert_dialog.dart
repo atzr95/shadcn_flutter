@@ -4,6 +4,13 @@ import 'package:flutter/rendering.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:flutter/material.dart' as material;
 
+/// Default dimming behind dialogs. A dialog can override it per instance.
+class AlertDialogTheme {
+  final Color barrierColor;
+
+  const AlertDialogTheme({required this.barrierColor});
+}
+
 class AlertDialog extends StatefulWidget {
   final Widget? leading;
   final Widget? trailing;
@@ -174,8 +181,9 @@ class _AlertDialogState extends State<AlertDialog> {
       child: ModalContainer(
         borderRadius:
             widget.isFullscreen ? BorderRadius.zero : themeData.borderRadiusXxl,
-        barrierColor:
-            widget.barrierColor ?? Colors.black.withValues(alpha: 0.8),
+        barrierColor: widget.barrierColor ??
+            ComponentTheme.maybeOf<AlertDialogTheme>(context)?.barrierColor ??
+            Colors.black.withValues(alpha: 0.8),
         surfaceClip: ModalContainer.shouldClipSurface(
             widget.surfaceOpacity ?? themeData.surfaceOpacity),
         child: GestureDetector(
