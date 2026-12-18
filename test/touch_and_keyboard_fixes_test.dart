@@ -53,7 +53,8 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: [
               select('themed'),
-              select('capped', constraints: const BoxConstraints(maxHeight: 50)),
+              select('capped',
+                  constraints: const BoxConstraints(maxHeight: 50)),
             ],
           ),
         );
@@ -73,8 +74,8 @@ void main() {
 
     // No theme: the natural height, as before.
     await tester.pumpWidget(_app(Center(child: host())));
-    expect(tester.getSize(find.byKey(const Key('themed'))).height,
-        lessThan(80));
+    expect(
+        tester.getSize(find.byKey(const Key('themed'))).height, lessThan(80));
   });
 
   testWidgets('dark primary label is one weight heavier than light',
@@ -149,5 +150,43 @@ void main() {
       expect(find.byKey(const Key('first')), findsOneWidget);
       expect(itemRingOn(tester), isFalse);
     });
+  });
+
+  testWidgets(
+      'filled fields retain their focus ring and leave inline inputs alone',
+      (tester) async {
+    await tester.pumpWidget(_app(const ComponentTheme(
+      data: TextFieldTheme(filled: true, style: TextStyle(fontSize: 15)),
+      child: Column(children: [
+        TextField(key: Key('field')),
+        TextField(key: Key('inline'), border: false),
+      ]),
+    )));
+    final field = find.byKey(const Key('field'));
+    final colors = Theme.of(tester.element(field)).colorScheme;
+    BoxDecoration surface() => tester
+        .widgetList<Container>(
+          find.descendant(of: field, matching: find.byType(Container)),
+        )
+        .map((w) => w.decoration)
+        .whereType<BoxDecoration>()
+        .first;
+    expect(surface().color, colors.muted);
+    expect((surface().border! as Border).top.color, Colors.transparent);
+    expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).first)
+            .style
+            .fontSize,
+        15);
+    expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).last)
+            .style
+            .fontSize,
+        isNot(15));
+    await tester.tap(field);
+    await tester.pump();
+    expect((surface().border! as Border).top.color, colors.ring);
   });
 }

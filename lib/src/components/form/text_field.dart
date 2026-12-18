@@ -4,7 +4,7 @@ import 'package:pixel_snap/material.dart' as material;
 
 import '../../../shadcn_flutter.dart';
 
-/// Sizes every bordered [TextField] under it. Set it high in the tree (an app
+/// Styles every bordered [TextField] under it. Set it high in the tree (an app
 /// root) to give touch layouts a taller field.
 class TextFieldTheme {
   /// Called with each field's own context; the field is at least this tall
@@ -13,14 +13,21 @@ class TextFieldTheme {
   /// height (an inline form row), and a taller field would grow that row.
   final double? Function(BuildContext context)? minHeightOf;
 
-  const TextFieldTheme({this.minHeightOf});
+  /// A muted surface with an outline only on focus or in high contrast.
+  final bool filled;
+  final TextStyle? style;
+
+  const TextFieldTheme({this.minHeightOf, this.filled = false, this.style});
 
   @override
   bool operator ==(Object other) =>
-      other is TextFieldTheme && other.minHeightOf == minHeightOf;
+      other is TextFieldTheme &&
+      other.minHeightOf == minHeightOf &&
+      other.filled == filled &&
+      other.style == style;
 
   @override
-  int get hashCode => minHeightOf.hashCode;
+  int get hashCode => Object.hash(minHeightOf, filled, style);
 }
 
 // just wrap around the material.TextField widget
@@ -231,28 +238,21 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scaling = theme.scaling;
-    TextStyle defaultTextStyle;
-    if (widget.style != null) {
-      defaultTextStyle = DefaultTextStyle.of(context)
-          .style
-          .merge(theme.typography.small)
-          .merge(theme.typography.normal)
-          .copyWith(
-            color: theme.colorScheme.foreground,
-          )
-          .merge(widget.style);
-    } else {
-      defaultTextStyle = DefaultTextStyle.of(context).style.merge(theme.typography.small).merge(theme.typography.normal).copyWith(
-            color: theme.colorScheme.foreground,
-          );
-    }
+    final fieldTheme = widget.border
+        ? ComponentTheme.maybeOf<TextFieldTheme>(context)
+        : null;
+    final filled = fieldTheme?.filled ?? false;
+    final showOutline = !filled || MediaQuery.highContrastOf(context);
+    final defaultTextStyle = DefaultTextStyle.of(context)
+        .style
+        .merge(theme.typography.small)
+        .merge(theme.typography.normal)
+        .copyWith(color: theme.colorScheme.foreground)
+        .merge(fieldTheme?.style)
+        .merge(widget.style);
     var maxLines = widget.maxLines;
     maxLines ??= widget.obscureText ? 1 : null;
-    final minHeight = widget.border
-        ? ComponentTheme.maybeOf<TextFieldTheme>(context)
-            ?.minHeightOf
-            ?.call(context)
-        : null;
+    final minHeight = fieldTheme?.minHeightOf?.call(context);
     return ListenableBuilder(
       listenable: _statesController,
       builder: (context, child) {
@@ -269,15 +269,12 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
                     : BoxConstraints(minHeight: minHeight),
                 decoration: BoxDecoration(
                   borderRadius: optionallyResolveBorderRadius(context, widget.borderRadius) ?? BorderRadius.circular(theme.radiusMd),
-                  color: widget.filled ? theme.colorScheme.muted : null,
+                  color: filled || widget.filled ? theme.colorScheme.muted : null,
                   border: widget.border
                       ? Border.all(
-                          // `input`, not `border`: an empty field's outline is the
-                          // only thing identifying the control, so it needs to meet
-                          // 3:1 (WCAG 1.4.11) independently of card borders, which
-                          // are decorative and stay subtle. These were the same
-                          // token, so themes could not raise one without the other.
-                          color: _statesController.value.contains(WidgetState.focused) && widget.enabled ? theme.colorScheme.ring : theme.colorScheme.input,
+                          color: _statesController.value.contains(WidgetState.focused) && widget.enabled
+                              ? theme.colorScheme.ring
+                              : showOutline ? theme.colorScheme.input : Colors.transparent,
                         )
                       : null,
                 ),

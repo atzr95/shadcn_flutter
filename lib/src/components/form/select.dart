@@ -12,14 +12,19 @@ class SelectTheme {
   /// trigger's natural height.
   final double? Function(BuildContext context)? minHeightOf;
 
-  const SelectTheme({this.minHeightOf});
+  /// Use the secondary button surface for all triggers.
+  final bool filled;
+
+  const SelectTheme({this.minHeightOf, this.filled = false});
 
   @override
   bool operator ==(Object other) =>
-      other is SelectTheme && other.minHeightOf == minHeightOf;
+      other is SelectTheme &&
+      other.minHeightOf == minHeightOf &&
+      other.filled == filled;
 
   @override
-  int get hashCode => minHeightOf.hashCode;
+  int get hashCode => Object.hash(minHeightOf, filled);
 }
 
 /// The trigger's [own] constraints, raised to the [SelectTheme] min height.
@@ -467,7 +472,8 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
         child: Button(
           disableHoverEffect: widget.disableHoverEffect,
           focusNode: _focusNode,
-          style: (widget.filled
+          style: (widget.filled ||
+                  (ComponentTheme.maybeOf<SelectTheme>(context)?.filled ?? false)
                   ? ButtonVariance.secondary
                   : ButtonVariance.outline)
               .copyWith(
@@ -1147,7 +1153,8 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
         child: Button(
           disableHoverEffect: widget.disableHoverEffect,
           focusNode: _focusNode,
-          style: (widget.filled
+          style: (widget.filled ||
+                  (ComponentTheme.maybeOf<SelectTheme>(context)?.filled ?? false)
                   ? ButtonVariance.secondary
                   : ButtonVariance.outline)
               .copyWith(
