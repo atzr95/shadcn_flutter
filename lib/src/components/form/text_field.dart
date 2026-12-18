@@ -13,7 +13,7 @@ class TextFieldTheme {
   /// height (an inline form row), and a taller field would grow that row.
   final double? Function(BuildContext context)? minHeightOf;
 
-  /// A muted surface with an outline only on focus or in high contrast.
+  /// A card surface with a visible input border, even while empty.
   final bool filled;
   final TextStyle? style;
 
@@ -242,7 +242,6 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
         ? ComponentTheme.maybeOf<TextFieldTheme>(context)
         : null;
     final filled = fieldTheme?.filled ?? false;
-    final showOutline = !filled || MediaQuery.highContrastOf(context);
     final defaultTextStyle = DefaultTextStyle.of(context)
         .style
         .merge(theme.typography.small)
@@ -256,6 +255,9 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
     return ListenableBuilder(
       listenable: _statesController,
       builder: (context, child) {
+        final focused = widget.enabled &&
+            _statesController.value.contains(WidgetState.focused);
+        final colors = theme.colorScheme;
         return MouseRegion(
           cursor: widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic,
           child: GestureDetector(
@@ -269,12 +271,17 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
                     : BoxConstraints(minHeight: minHeight),
                 decoration: BoxDecoration(
                   borderRadius: optionallyResolveBorderRadius(context, widget.borderRadius) ?? BorderRadius.circular(theme.radiusMd),
-                  color: filled || widget.filled ? theme.colorScheme.muted : null,
+                  color: filled && widget.enabled
+                      ? colors.card
+                      : filled || widget.filled ? colors.muted : null,
                   border: widget.border
                       ? Border.all(
-                          color: _statesController.value.contains(WidgetState.focused) && widget.enabled
-                              ? theme.colorScheme.ring
-                              : showOutline ? theme.colorScheme.input : Colors.transparent,
+                          color: focused ? colors.ring : colors.input,
+                          // Grow the focus ring outwards so the text stays put.
+                          width: focused && filled ? 2 : 1,
+                          strokeAlign: focused && filled
+                              ? BorderSide.strokeAlignCenter
+                              : BorderSide.strokeAlignInside,
                         )
                       : null,
                 ),

@@ -1520,6 +1520,8 @@ class SubmissionResult {
 }
 
 class FormField<T> extends StatelessWidget {
+  /// Keep one line for validation so short errors do not move the next control.
+  final bool reserveErrorSpace;
   final Widget label;
   final Widget? hint;
   final Widget child;
@@ -1534,6 +1536,7 @@ class FormField<T> extends StatelessWidget {
 
   const FormField({
     required FormKey<T> super.key,
+    this.reserveErrorSpace = false,
     required this.label,
     required this.child,
     this.leadingLabel,
@@ -1596,6 +1599,7 @@ class FormField<T> extends StatelessWidget {
               // move, a cut.
               _FieldMessage(
                 message: error is InvalidResult ? error.message : null,
+                reserveSpace: reserveErrorSpace,
                 gap: theme.scaling * 8,
                 color: theme.colorScheme.destructive,
               ),
@@ -1610,11 +1614,13 @@ class FormField<T> extends StatelessWidget {
 
 /// A form field's error line that eases in and out instead of popping.
 class _FieldMessage extends StatelessWidget {
+  final bool reserveSpace;
   final String? message;
   final double gap;
   final Color color;
 
   const _FieldMessage({
+    this.reserveSpace = false,
     required this.message,
     required this.gap,
     required this.color,
@@ -1635,14 +1641,17 @@ class _FieldMessage extends StatelessWidget {
           alignment: AlignmentDirectional.topStart,
           children: [...previous, if (current != null) current],
         ),
-        child: text == null
+        child: text == null && !reserveSpace
             ? const SizedBox(width: double.infinity)
             : Padding(
                 key: ValueKey(text),
                 padding: EdgeInsets.only(top: gap),
                 child: DefaultTextStyle.merge(
                   style: TextStyle(color: color),
-                  child: Text(text).xSmall().medium(),
+                  child: ExcludeSemantics(
+                    excluding: text == null,
+                    child: Text(text ?? ' ').xSmall().medium(),
+                  ),
                 ),
               ),
       ),

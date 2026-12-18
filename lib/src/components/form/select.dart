@@ -12,7 +12,7 @@ class SelectTheme {
   /// trigger's natural height.
   final double? Function(BuildContext context)? minHeightOf;
 
-  /// Use the secondary button surface for all triggers.
+  /// Match the surface and border of a filled text field.
   final bool filled;
 
   const SelectTheme({this.minHeightOf, this.filled = false});
@@ -37,6 +37,33 @@ BoxConstraints _triggerConstraints(
   if (minHeight == null || minHeight <= base.minHeight) return base;
   return base.copyWith(
     minHeight: minHeight < base.maxHeight ? minHeight : base.maxHeight,
+  );
+}
+
+/// Keep individual trigger overrides while sharing the field treatment.
+AbstractButtonStyle _triggerStyle(BuildContext context, bool filled,
+    BorderRadiusGeometry? radius, EdgeInsetsGeometry? padding) {
+  final field = ComponentTheme.maybeOf<SelectTheme>(context)?.filled ?? false;
+  return (filled && !field ? ButtonVariance.secondary : ButtonVariance.outline)
+      .copyWith(
+    decoration: field || radius != null
+        ? (context, states, decoration) {
+            final box = decoration as BoxDecoration;
+            if (!field) return box.copyWith(borderRadius: radius);
+            final theme = Theme.of(context);
+            final colors = theme.colorScheme;
+            final disabled = states.contains(WidgetState.disabled);
+            final active = !disabled && states.contains(WidgetState.focused);
+            return box.copyWith(
+              borderRadius: radius ?? BorderRadius.circular(theme.radiusMd),
+              color: disabled || states.contains(WidgetState.hovered)
+                  ? colors.muted
+                  : colors.card,
+              border: Border.all(color: active ? colors.ring : colors.input),
+            );
+          }
+        : null,
+    padding: padding == null ? null : (_, __, ___) => padding,
   );
 }
 
@@ -447,18 +474,6 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
     super.dispose();
   }
 
-  BoxDecoration _overrideBorderRadius(
-      BuildContext context, Set<WidgetState> states, Decoration value) {
-    return (value as BoxDecoration).copyWith(
-      borderRadius: widget.borderRadius,
-    );
-  }
-
-  EdgeInsetsGeometry _overridePadding(
-      BuildContext context, Set<WidgetState> states, EdgeInsetsGeometry value) {
-    return widget.padding!;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -472,15 +487,7 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
         child: Button(
           disableHoverEffect: widget.disableHoverEffect,
           focusNode: _focusNode,
-          style: (widget.filled ||
-                  (ComponentTheme.maybeOf<SelectTheme>(context)?.filled ?? false)
-                  ? ButtonVariance.secondary
-                  : ButtonVariance.outline)
-              .copyWith(
-            decoration:
-                widget.borderRadius != null ? _overrideBorderRadius : null,
-            padding: widget.padding != null ? _overridePadding : null,
-          ),
+          style: _triggerStyle(context, widget.filled, widget.borderRadius, widget.padding),
           onPressed: widget.onChanged == null
               ? null
               : () {
@@ -1153,22 +1160,7 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
         child: Button(
           disableHoverEffect: widget.disableHoverEffect,
           focusNode: _focusNode,
-          style: (widget.filled ||
-                  (ComponentTheme.maybeOf<SelectTheme>(context)?.filled ?? false)
-                  ? ButtonVariance.secondary
-                  : ButtonVariance.outline)
-              .copyWith(
-            decoration: widget.borderRadius != null
-                ? (context, states, decoration) {
-                    return (decoration as BoxDecoration).copyWith(
-                      borderRadius: widget.borderRadius,
-                    );
-                  }
-                : null,
-            padding: widget.padding != null
-                ? (context, states, value) => widget.padding!
-                : null,
-          ),
+          style: _triggerStyle(context, widget.filled, widget.borderRadius, widget.padding),
           onPressed: widget.onChanged == null
               ? null
               : () {

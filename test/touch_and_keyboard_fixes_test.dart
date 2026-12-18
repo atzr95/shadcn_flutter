@@ -61,11 +61,21 @@ void main() {
 
     await tester.pumpWidget(_app(Center(
       child: ComponentTheme(
-        data: SelectTheme(minHeightOf: (_) => 80),
+        data: SelectTheme(minHeightOf: (_) => 80, filled: true),
         child: host(),
       ),
     )));
     final box = tester.getRect(find.byKey(const Key('themed')));
+    final trigger = find.descendant(
+      of: find.byKey(const Key('themed')),
+      matching: find.byType(Button),
+    );
+    final context = tester.element(trigger);
+    final colors = Theme.of(context).colorScheme;
+    final surface = tester.widget<Button>(trigger).style.decoration(context, {})
+        as BoxDecoration;
+    expect(surface.color, colors.card);
+    expect((surface.border! as Border).top.color, colors.input);
     expect(box.height, 80);
     final label = tester.getRect(find.byKey(const Key('themed-label')));
     expect(label.center.dy, closeTo(box.center.dy, 1));
@@ -171,8 +181,9 @@ void main() {
         .map((w) => w.decoration)
         .whereType<BoxDecoration>()
         .first;
-    expect(surface().color, colors.muted);
-    expect((surface().border! as Border).top.color, Colors.transparent);
+    expect(surface().color, colors.card);
+    expect((surface().border! as Border).top.color, colors.input);
+    final bounds = tester.getRect(field);
     expect(
         tester
             .widget<EditableText>(find.byType(EditableText).first)
@@ -188,5 +199,30 @@ void main() {
     await tester.tap(field);
     await tester.pump();
     expect((surface().border! as Border).top.color, colors.ring);
+    expect((surface().border! as Border).top.width, 2);
+    expect(tester.getRect(field), bounds);
+  });
+
+  testWidgets('reserving an error line keeps the next control in place',
+      (tester) async {
+    const next = Key('next');
+    await tester.pumpWidget(_app(const Form(
+      child: Column(children: [
+        FormField<String>(
+          key: FormKey<String>('name'),
+          label: Text('Name'),
+          validator: NotEmptyValidator(),
+          reserveErrorSpace: true,
+          showErrors: {FormValidationMode.submitted},
+          child: TextField(),
+        ),
+        Text('Save', key: next),
+      ]),
+    )));
+    final before = tester.getTopLeft(find.byKey(next));
+    final result = tester.element(find.byKey(next)).submitForm() as SubmissionResult;
+    expect(result.errors, isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(next)), before);
   });
 }
