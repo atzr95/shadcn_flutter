@@ -146,7 +146,8 @@ void main() {
       builder: (context) {
         dialogContext = context;
         return AlertDialog(
-          title: SizedBox(key: const Key('title'), width: titleWidth, height: 20),
+          title:
+              SizedBox(key: const Key('title'), width: titleWidth, height: 20),
           actions: const [SizedBox(key: Key('action'), width: 60, height: 30)],
         );
       },
@@ -287,5 +288,30 @@ void main() {
     final after = tester.getRect(find.byKey(const Key('popup')));
     expect(after.top, closeTo(before.top - 30, 0.01));
     expect(builds, buildsBefore);
+  });
+
+  testWidgets('raisedTooltips puts tooltips on the popover surface',
+      (tester) async {
+    const shadow = [BoxShadow(color: Color(0x80000000), blurRadius: 20)];
+    BoxDecoration decoration() {
+      final box = tester.widget<Container>(find.descendant(
+          of: find.byType(TooltipContainer), matching: find.byType(Container)));
+      return box.decoration! as BoxDecoration;
+    }
+
+    Widget tip(PopupTheme? popup) => _app(popup == null
+        ? const TooltipContainer(child: Text('Tip'))
+        : ComponentTheme(
+            data: popup, child: const TooltipContainer(child: Text('Tip'))));
+
+    await tester.pumpWidget(tip(null));
+    final theme = Theme.of(tester.element(find.byType(TooltipContainer)));
+    expect(decoration().color, theme.colorScheme.foreground);
+
+    await tester.pumpWidget(
+        tip(const PopupTheme(boxShadow: shadow, raisedTooltips: true)));
+    final raised = decoration();
+    expect(raised.color, theme.colorScheme.popover);
+    expect(raised.boxShadow, shadow);
   });
 }

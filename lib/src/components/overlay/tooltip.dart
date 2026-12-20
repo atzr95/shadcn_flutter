@@ -18,9 +18,13 @@ class TooltipContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scaling = theme.scaling;
+    final popup = ComponentTheme.maybeOf<PopupTheme>(context);
+    final raised = popup?.raisedTooltips ?? false;
     // Neutral (the inverse of the page), not primary: in a theme with a
     // coloured primary, a tooltip in the button colour read as a button.
-    var backgroundColor = theme.colorScheme.foreground;
+    // Raised: the menus' surface instead.
+    var backgroundColor =
+        raised ? theme.colorScheme.popover : theme.colorScheme.foreground;
     // var surfaceOpacity = this.surfaceOpacity ?? theme.surfaceOpacity;
     // var surfaceBlur = this.surfaceBlur ?? theme.surfaceBlur;
     // Do not use the default value of theme.surfaceOpacity and theme.surfaceBlur
@@ -31,17 +35,22 @@ class TooltipContainer extends StatelessWidget {
       backgroundColor = backgroundColor.scaleAlpha(surfaceOpacity);
     }
     Widget animatedContainer = Container(
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: 6,
+            vertical: raised ? 8 : 6,
           ) *
           scaling,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(theme.radiusSm),
+        border: raised ? Border.all(color: theme.colorScheme.border) : null,
+        boxShadow: raised ? popup?.boxShadow : null,
       ),
       child: DefaultTextStyle.merge(
-        style: TextStyle(color: theme.colorScheme.background),
+        style: TextStyle(
+            color: raised
+                ? theme.colorScheme.mutedForeground
+                : theme.colorScheme.background),
         child: child.xSmall(),
       ),
     );

@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../../shadcn_flutter.dart';
 
 /// Look of floating lists: the [Select] popup and dropdown, context and
-/// menubar menus. Set it with [ComponentTheme]; a null field keeps the
-/// package look.
+/// menubar menus, and (with [raisedTooltips]) [TooltipContainer]. Set it
+/// with [ComponentTheme]; a null field keeps the package look.
 class PopupTheme {
   /// Shadow under the list. Package default: none.
   final List<BoxShadow>? boxShadow;
@@ -16,18 +16,28 @@ class PopupTheme {
   /// Package default: 8. Menus take their offset from the caller.
   final double? selectGap;
 
-  const PopupTheme({this.boxShadow, this.borderRadius, this.selectGap});
+  /// Tooltips on the popover fill with muted text, a border and
+  /// [boxShadow], like the menus. Package default: the inverted fill.
+  final bool raisedTooltips;
+
+  const PopupTheme({
+    this.boxShadow,
+    this.borderRadius,
+    this.selectGap,
+    this.raisedTooltips = false,
+  });
 
   @override
   bool operator ==(Object other) =>
       other is PopupTheme &&
       listEquals(other.boxShadow, boxShadow) &&
       other.borderRadius == borderRadius &&
-      other.selectGap == selectGap;
+      other.selectGap == selectGap &&
+      other.raisedTooltips == raisedTooltips;
 
   @override
-  int get hashCode => Object.hash(
-      Object.hashAll(boxShadow ?? const []), borderRadius, selectGap);
+  int get hashCode => Object.hash(Object.hashAll(boxShadow ?? const []),
+      borderRadius, selectGap, raisedTooltips);
 }
 
 class MenuPopup extends StatelessWidget {
