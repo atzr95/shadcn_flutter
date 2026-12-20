@@ -27,13 +27,23 @@ class SelectTheme {
   int get hashCode => Object.hash(minHeightOf, filled);
 }
 
+/// Space between a trigger and its popup, from [PopupTheme.selectGap].
+EdgeInsetsGeometry _popupMargin(BuildContext context, double scaling) =>
+    EdgeInsets.symmetric(
+        vertical:
+            (ComponentTheme.maybeOf<PopupTheme>(context)?.selectGap ?? 8) *
+                scaling);
+
+/// The popup's corners, from [PopupTheme.borderRadius].
+BorderRadiusGeometry _popupRadius(BuildContext context, ThemeData theme) =>
+    ComponentTheme.maybeOf<PopupTheme>(context)?.borderRadius ??
+    BorderRadius.circular(theme.radiusLg);
+
 /// The trigger's [own] constraints, raised to the [SelectTheme] min height.
-BoxConstraints _triggerConstraints(
-    BuildContext context, BoxConstraints? own) {
+BoxConstraints _triggerConstraints(BuildContext context, BoxConstraints? own) {
   final base = own ?? const BoxConstraints();
-  final minHeight = ComponentTheme.maybeOf<SelectTheme>(context)
-      ?.minHeightOf
-      ?.call(context);
+  final minHeight =
+      ComponentTheme.maybeOf<SelectTheme>(context)?.minHeightOf?.call(context);
   if (minHeight == null || minHeight <= base.minHeight) return base;
   return base.copyWith(
     minHeight: minHeight < base.maxHeight ? minHeight : base.maxHeight,
@@ -487,7 +497,8 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
         child: Button(
           disableHoverEffect: widget.disableHoverEffect,
           focusNode: _focusNode,
-          style: _triggerStyle(context, widget.filled, widget.borderRadius, widget.padding),
+          style: _triggerStyle(
+              context, widget.filled, widget.borderRadius, widget.padding),
           onPressed: widget.onChanged == null
               ? null
               : () {
@@ -495,6 +506,10 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
                   final popupValueNotifier = ValueNotifier<List<T>>(
                       widget.value == null ? const [] : [widget.value as T]);
                   final popupClosed = Completer<void>();
+                  // Read here: the popup builder runs outside the
+                  // trigger's themes.
+                  final popupMargin = _popupMargin(context, scaling);
+                  final popupRadius = _popupRadius(context, theme);
 
                   _popoverController
                       .show(
@@ -503,9 +518,8 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
                     anchorAlignment: widget.popoverAnchorAlignment,
                     widthConstraint: widget.popupWidthConstraint,
                     overlayBarrier: OverlayBarrier(
-                      padding:
-                          const EdgeInsets.symmetric(vertical: 8) * scaling,
-                      borderRadius: BorderRadius.circular(theme.radiusLg),
+                      padding: popupMargin,
+                      borderRadius: popupRadius,
                     ),
                     //handler: PopoverOverlayHandler(),
                     handler: widget.overlayHandler ??
@@ -519,9 +533,8 @@ class SelectState<T> extends State<Select<T>> with FormValueSupplier {
                         },
                         child: SelectPopup<T>(
                           value: popupValueNotifier,
-                          borderRadius: BorderRadius.circular(theme.radiusLg),
-                          margin:
-                              const EdgeInsets.symmetric(vertical: 8) * scaling,
+                          borderRadius: popupRadius,
+                          margin: popupMargin,
                           orderSelectedFirst: widget.orderSelectedFirst,
                           searchPlaceholder: widget.searchPlaceholder,
                           onSearch: widget.onSearch,
@@ -693,8 +706,12 @@ class SelectPopupState<T> extends State<SelectPopup<T>> {
                   minWidth: 200,
                 ) *
                 scaling),
+        // Same surface as MenuPopup: popover fill, PopupTheme shadow.
         child: SurfaceCard(
           clipBehavior: Clip.hardEdge,
+          filled: true,
+          fillColor: theme.colorScheme.popover,
+          boxShadow: ComponentTheme.maybeOf<PopupTheme>(context)?.boxShadow,
           surfaceBlur: surfaceBlur,
           surfaceOpacity: surfaceOpacity,
           borderRadius: widget.borderRadius,
@@ -1160,7 +1177,8 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
         child: Button(
           disableHoverEffect: widget.disableHoverEffect,
           focusNode: _focusNode,
-          style: _triggerStyle(context, widget.filled, widget.borderRadius, widget.padding),
+          style: _triggerStyle(
+              context, widget.filled, widget.borderRadius, widget.padding),
           onPressed: widget.onChanged == null
               ? null
               : () {
@@ -1168,6 +1186,10 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
                   final popupValueNotifier =
                       ValueNotifier<List<T>>(widget.value);
                   final popupClosed = Completer<void>();
+                  // Read here: the popup builder runs outside the
+                  // trigger's themes.
+                  final popupMargin = _popupMargin(context, scaling);
+                  final popupRadius = _popupRadius(context, theme);
 
                   _popoverController
                       .show(
@@ -1177,9 +1199,8 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
                     anchorAlignment: widget.popoverAnchorAlignment,
                     widthConstraint: widget.popupWidthConstraint,
                     overlayBarrier: OverlayBarrier(
-                      padding:
-                          const EdgeInsets.symmetric(vertical: 8) * scaling,
-                      borderRadius: BorderRadius.circular(theme.radiusLg),
+                      padding: popupMargin,
+                      borderRadius: popupRadius,
                     ),
                     handler: PopoverOverlayHandler(),
                     builder: (context) {
@@ -1189,9 +1210,8 @@ class MultiSelectState<T> extends State<MultiSelect<T>> with FormValueSupplier {
                         },
                         child: SelectPopup<T>(
                           value: popupValueNotifier,
-                          borderRadius: BorderRadius.circular(theme.radiusLg),
-                          margin:
-                              const EdgeInsets.symmetric(vertical: 8) * scaling,
+                          borderRadius: popupRadius,
+                          margin: popupMargin,
                           orderSelectedFirst: widget.orderSelectedFirst,
                           searchPlaceholder: widget.searchPlaceholder,
                           onSearch: widget.onSearch,

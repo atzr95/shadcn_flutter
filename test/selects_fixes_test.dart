@@ -109,8 +109,7 @@ void main() {
     // cellSizeOf runs at the calendar; cellSize wins when both are set.
     expect(await dayCell(CalendarTheme(cellSizeOf: (_) => 40)),
         const Size(40, 40));
-    expect(
-        await dayCell(CalendarTheme(cellSize: 44, cellSizeOf: (_) => 40)),
+    expect(await dayCell(CalendarTheme(cellSize: 44, cellSizeOf: (_) => 40)),
         const Size(44, 44));
   });
 
@@ -211,6 +210,49 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(_text('Banana'), findsNothing);
     // Reset in the test body: the framework checks it before tear-downs run.
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('PopupTheme sets the Select popup gap and shadow',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    const shadow = [BoxShadow(color: Color(0x80000000), blurRadius: 20)];
+    await tester.pumpWidget(_app(
+      ComponentTheme(
+        data: const PopupTheme(selectGap: 2, boxShadow: shadow),
+        // A fixed trigger near the top: the list then opens below it.
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: 200,
+            height: 40,
+            child: Builder(
+              builder: (context) => Select<String>(
+                value: 'a',
+                popoverContext: context,
+                itemBuilder: (context, item) => Text(item),
+                onChanged: (_) {},
+                children: const [
+                  SelectItemButton(value: 'a', child: Text('Apple')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.byType(Select<String>));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final card = find.descendant(
+        of: find.byType(SelectPopup<String>),
+        matching: find.byType(SurfaceCard));
+    expect(tester.widget<SurfaceCard>(card).boxShadow, shadow);
+    expect(
+        tester.getRect(card).top -
+            tester.getRect(find.byType(Select<String>)).bottom,
+        moreOrLessEquals(2, epsilon: 0.5));
     debugDefaultTargetPlatformOverride = null;
   });
 }

@@ -1,4 +1,34 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../shadcn_flutter.dart';
+
+/// Look of floating lists: the [Select] popup and dropdown, context and
+/// menubar menus. Set it with [ComponentTheme]; a null field keeps the
+/// package look.
+class PopupTheme {
+  /// Shadow under the list. Package default: none.
+  final List<BoxShadow>? boxShadow;
+
+  /// Corners. Package default: radiusLg for Select, radiusMd for menus.
+  final BorderRadiusGeometry? borderRadius;
+
+  /// Space between a Select trigger and its list, before scaling.
+  /// Package default: 8. Menus take their offset from the caller.
+  final double? selectGap;
+
+  const PopupTheme({this.boxShadow, this.borderRadius, this.selectGap});
+
+  @override
+  bool operator ==(Object other) =>
+      other is PopupTheme &&
+      listEquals(other.boxShadow, boxShadow) &&
+      other.borderRadius == borderRadius &&
+      other.selectGap == selectGap;
+
+  @override
+  int get hashCode => Object.hash(
+      Object.hashAll(boxShadow ?? const []), borderRadius, selectGap);
+}
 
 class MenuPopup extends StatelessWidget {
   final double? surfaceOpacity;
@@ -28,8 +58,10 @@ class MenuPopup extends StatelessWidget {
     final theme = Theme.of(context);
     final isSheetOverlay = SheetOverlayHandler.isSheetOverlay(context);
     final isDialogOverlay = DialogOverlayHandler.isDialogOverlay(context);
+    final popupTheme = ComponentTheme.maybeOf<PopupTheme>(context);
     return SurfaceCard(
-      borderRadius: theme.borderRadiusMd,
+      borderRadius: popupTheme?.borderRadius ?? theme.borderRadiusMd,
+      boxShadow: popupTheme?.boxShadow,
       filled: true,
       fillColor: theme.colorScheme.popover,
       borderColor: theme.colorScheme.border,
