@@ -30,6 +30,27 @@ class TextFieldTheme {
   int get hashCode => Object.hash(minHeightOf, filled, style);
 }
 
+/// Marks the bordered [TextField]s under it as invalid: their border turns
+/// the destructive color. [FormField] sets it while it shows an error; wrap a
+/// field in it when the app shows the error itself.
+class FieldErrorScope extends InheritedWidget {
+  final bool hasError;
+
+  const FieldErrorScope({
+    super.key,
+    required this.hasError,
+    required super.child,
+  });
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FieldErrorScope>()?.hasError ??
+      false;
+
+  @override
+  bool updateShouldNotify(FieldErrorScope oldWidget) =>
+      oldWidget.hasError != hasError;
+}
+
 // just wrap around the material.TextField widget
 class TextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -252,6 +273,7 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
     var maxLines = widget.maxLines;
     maxLines ??= widget.obscureText ? 1 : null;
     final minHeight = fieldTheme?.minHeightOf?.call(context);
+    final hasError = widget.enabled && FieldErrorScope.of(context);
     return ListenableBuilder(
       listenable: _statesController,
       builder: (context, child) {
@@ -276,7 +298,11 @@ class _TextFieldState extends State<TextField> with FormValueSupplier {
                       : filled || widget.filled ? colors.muted : null,
                   border: widget.border
                       ? Border.all(
-                          color: focused ? colors.ring : colors.input,
+                          color: hasError
+                              ? colors.destructive
+                              : focused
+                                  ? colors.ring
+                                  : colors.input,
                           // Grow the focus ring outwards so the text stays put.
                           width: focused && filled ? 2 : 1,
                           strokeAlign: focused && filled

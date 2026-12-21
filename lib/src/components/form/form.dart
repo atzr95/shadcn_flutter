@@ -1573,14 +1573,9 @@ class FormField<T> extends StatelessWidget {
                     if (leadingLabel != null) leadingLabel!.textSmall().muted(),
                     if (leadingLabel != null)
                       Gap(leadingGap ?? theme.scaling * 8),
-                    Expanded(
-                      child: DefaultTextStyle.merge(
-                        style: error != null
-                            ? TextStyle(color: theme.colorScheme.destructive)
-                            : null,
-                        child: label.textSmall(),
-                      ),
-                    ),
+                    // The label keeps its color: the field's border and the
+                    // message below show the error.
+                    Expanded(child: label.textSmall()),
                     if (trailingLabel != null)
                       Gap(trailingGap ?? theme.scaling * 8),
                     if (trailingLabel != null)
@@ -1589,7 +1584,7 @@ class FormField<T> extends StatelessWidget {
                 ),
               ),
               Gap(theme.scaling * 8),
-              child!,
+              FieldErrorScope(hasError: error is InvalidResult, child: child!),
               if (hint != null) ...[
                 Gap(theme.scaling * 8),
                 hint!.xSmall().muted(),
