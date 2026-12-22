@@ -1549,6 +1549,21 @@ IconThemeData _buttonMenuIconTheme(
   );
 }
 
+/// A filled button's keyboard focus: a ring outside the fill, with a gap.
+/// The 1px [FocusOutline] on the fill's own edge does not show on a colour.
+List<BoxShadow>? _filledFocusRing(ThemeData theme, Set<WidgetState> states) =>
+    states.contains(WidgetState.focused)
+        ? [
+            BoxShadow(color: theme.colorScheme.ring, spreadRadius: 4),
+            BoxShadow(color: theme.colorScheme.background, spreadRadius: 2),
+          ]
+        : null;
+
+/// A filled button's hover: darker, not see-through. At 80% alpha a white
+/// label on blue dropped to 3.86:1.
+Color _filledHover(Color fill) =>
+    Color.lerp(fill, const Color(0xff000000), 0.12)!;
+
 // PRIMARY
 Decoration _buttonPrimaryDecoration(
     BuildContext context, Set<WidgetState> states) {
@@ -1564,13 +1579,15 @@ Decoration _buttonPrimaryDecoration(
   }
   if (states.contains(WidgetState.hovered)) {
     return BoxDecoration(
-      color: themeData.colorScheme.primary.scaleAlpha(0.8),
+      color: _filledHover(themeData.colorScheme.primary),
       borderRadius: BorderRadius.circular(themeData.radiusMd),
+      boxShadow: _filledFocusRing(themeData, states),
     );
   }
   return BoxDecoration(
     color: themeData.colorScheme.primary,
     borderRadius: BorderRadius.circular(themeData.radiusMd),
+    boxShadow: _filledFocusRing(themeData, states),
   );
 }
 
@@ -1852,13 +1869,15 @@ Decoration _buttonDestructiveDecoration(
   }
   if (states.contains(WidgetState.hovered)) {
     return BoxDecoration(
-      color: themeData.colorScheme.destructive.scaleAlpha(0.8),
+      color: _filledHover(themeData.colorScheme.destructive),
       borderRadius: BorderRadius.circular(themeData.radiusMd),
+      boxShadow: _filledFocusRing(themeData, states),
     );
   }
   return BoxDecoration(
     color: themeData.colorScheme.destructive,
     borderRadius: BorderRadius.circular(themeData.radiusMd),
+    boxShadow: _filledFocusRing(themeData, states),
   );
 }
 

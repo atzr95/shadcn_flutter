@@ -15,6 +15,30 @@ Widget _app(Widget child, {TargetPlatform? platform}) => ShadcnApp(
 
 void main() {
   testWidgets(
+      'filled buttons: a focus ring outside the fill, a solid darker '
+      'hover', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(_app(Builder(builder: (c) {
+      context = c;
+      return const SizedBox();
+    })));
+    for (final variance in [
+      ButtonVariance.primary,
+      ButtonVariance.destructive
+    ]) {
+      BoxDecoration box(Set<WidgetState> states) =>
+          variance.decoration(context, states) as BoxDecoration;
+      expect(box({}).boxShadow, isNull);
+      expect(box({WidgetState.focused}).boxShadow!.first.color,
+          Theme.of(context).colorScheme.ring);
+      final hover = box({WidgetState.hovered}).color!;
+      expect(hover.a, 1);
+      expect(hover.computeLuminance(),
+          lessThan(box({}).color!.computeLuminance()));
+    }
+  });
+
+  testWidgets(
       'Clickable: disabled gets no press, and disabling mid-press '
       'clears pressed/hovered', (tester) async {
     final states = WidgetStatesController();
