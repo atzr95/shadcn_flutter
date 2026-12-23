@@ -1,4 +1,3 @@
-import 'package:country_flags/country_flags.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -180,14 +179,7 @@ class _PhoneInputState extends State<PhoneInput> with FormValueSupplier {
             itemBuilder: (context, item) {
               return Row(
                 children: [
-                  CountryFlag.fromCountryCode(
-                    item.code,
-                    shape: RoundedRectangle(
-                      theme.radiusSm,
-                    ),
-                    height: theme.scaling * 18,
-                    width: theme.scaling * 24,
-                  ),
+                  Text(item.flag),
                   Gap(theme.scaling * 8),
                   Text(item.dialCode),
                 ],
@@ -203,10 +195,7 @@ class _PhoneInputState extends State<PhoneInput> with FormValueSupplier {
                   value: country,
                   child: Row(
                     children: [
-                      CountryFlag.fromCountryCode(country.code,
-                          height: theme.scaling * 18,
-                          width: theme.scaling * 24,
-                          shape: RoundedRectangle(theme.radiusSm)),
+                      Text(country.flag),
                       Gap(8 * theme.scaling),
                       Expanded(child: Text(country.name)),
                       Gap(16 * theme.scaling),

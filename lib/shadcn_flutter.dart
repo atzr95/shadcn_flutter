@@ -1,7 +1,5 @@
 library shadcn_flutter;
 
-// bundle from https://pub.dev/packages/country_flags
-export 'package:country_flags/country_flags.dart' show CountryFlag;
 // bundle cross_file
 export 'package:cross_file/cross_file.dart' show XFile;
 // bundle from gap

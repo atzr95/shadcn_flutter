@@ -16,7 +16,6 @@ dependencies:
     sdk: flutter
   skeletonizer: ^2.0.1
   syntax_highlight: ^0.4.0
-  country_flags: ^3.1.0
   phonecodes: ^0.0.3
   cross_file: ^0.3.4+2
   image: ^4.2.0
